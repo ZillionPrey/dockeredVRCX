@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>VRCX-Web</AssemblyName>
+    <RootNamespace>VRCXWeb</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <WarningLevel>0</WarningLevel>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <SatelliteResourceLanguages>en-US;en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VRCX-Electron.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Frontend bridge shim, embedded and served at /__vrcx-web/bridge.js -->
+    <EmbeddedResource Include="bridge.js" />
+    <!-- Version file is copied next to the assembly by VRCX-Electron; mirror it here -->
+    <Content Include="..\..\Version">
+      <Link>Version</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
+
+</Project>

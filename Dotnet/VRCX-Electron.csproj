@@ -94,6 +94,10 @@
     <Compile Remove="OverlayWebSocket\**" />
     <Content Remove="DBMerger\**" />
     <Compile Remove="DBMerger\**" />
+    <!-- VRCX-Web host project lives under Dotnet/ but must not be compiled into this library -->
+    <Content Remove="VRCX-Web\**" />
+    <Compile Remove="VRCX-Web\**" />
+    <None Remove="VRCX-Web\**" />
   </ItemGroup>
 
   <ItemGroup>

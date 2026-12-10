@@ -130,6 +130,13 @@
     <Compile Remove="AppApi\Electron\**" />
     <Content Remove="Overlay\Electron\**" />
     <Compile Remove="Overlay\Electron\**" />
+
+    <!-- VRCX-Web host project lives under Dotnet/ but must not be compiled into this project -->
+    <Content Remove="VRCX-Web\**" />
+    <Compile Remove="VRCX-Web\**" />
+    <None Remove="VRCX-Web\**" />
+    <Content Remove="obj\VRCX-Web\**" />
+    <Compile Remove="obj\VRCX-Web\**" />
   </ItemGroup>
 
   <Target Name="PreBuild" BeforeTargets="PreBuildEvent" Condition="$(IsWindows)">
