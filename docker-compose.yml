@@ -1,0 +1,20 @@
+services:
+  vrcx:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: dockered-vrcx:latest
+    container_name: vrcx
+    restart: unless-stopped
+    ports:
+      - "8063:8063"
+    environment:
+      VRCX_WEB_PORT: "8063"
+      VRCX_CONFIG_DIR: /app/data
+      # Optional: route VRChat API traffic through an upstream HTTP proxy.
+      # VRCX_PROXY: http://proxy.example.com:8080
+    volumes:
+      - vrcx-data:/app/data
+
+volumes:
+  vrcx-data:

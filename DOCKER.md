@@ -1,0 +1,98 @@
+# VRCX in Docker
+
+This repository can build a Docker image that runs VRCX as a web app: the Vue
+frontend is served by an ASP.NET Core host (`Dotnet/VRCX-Web`) that reuses the
+existing `VRCX-Electron` .NET backend and bridges the browser to it over a
+WebSocket (`/interop`), replacing the Electron IPC layer.
+
+Everything that does not require VRChat running on the same machine works the
+same as in the desktop builds: login, friends, feed, messages, inventory,
+groups, screenshots, settings, local SQLite database, etc.
+
+## Quick start
+
+```sh
+docker compose up -d --build
+```
+
+Then open <http://localhost:8063>.
+
+Without compose:
+
+```sh
+docker build -t dockered-vrcx:latest .
+docker run -d --name vrcx -p 8063:8063 -v vrcx-data:/app/data dockered-vrcx:latest
+```
+
+## Configuration
+
+| Environment variable | Default     | Purpose                                        |
+| -------------------- | ----------- | ---------------------------------------------- |
+| `VRCX_WEB_PORT`      | `8063`      | HTTP port the host listens on                  |
+| `VRCX_WEB_ROOT`      | `/app/html` | Directory with the built frontend              |
+| `VRCX_CONFIG_DIR`    | `/app/data` | VRCX data dir (SQLite database, config, cookies) |
+| `VRCX_PROXY`         | unset       | Optional upstream HTTP proxy for VRChat API traffic |
+
+### Persistence
+
+All state lives in `VRCX_CONFIG_DIR`. The compose file mounts a named volume
+(`vrcx-data`) at `/app/data`, so login sessions, settings and the database
+survive container recreation. To keep the data in a host directory instead,
+replace the volume with a bind mount, e.g. `- ./vrcx-data:/app/data`.
+
+The container runs as the unprivileged `vrcx` user; make sure any bind mount
+is writable by UID 1000-range system users or adjust ownership.
+
+### Health check
+
+`GET /health` returns `{"status":"ok"}` and can be used for probes.
+
+## Reverse proxy / HTTPS
+
+The app uses hash-based routing, so no SPA fallback rules are needed — proxying
+`/` and `/assets/` (plus the WebSocket upgrade for `/interop`) is enough. The
+bridge resolves `/interop` relative to the page path, so mounting the app under
+a sub-path (e.g. `location /vrcx/`) works as long as the proxy forwards the
+path unchanged and supports WebSocket upgrades:
+
+```nginx
+location /vrcx/ {
+    proxy_pass http://127.0.0.1:8063/;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+}
+```
+
+## Desktop-only features
+
+These degrade gracefully in the container (the backend classes stay callable
+and simply do nothing game-related):
+
+- **Game log / activity detection** — reads VRChat's `Output_log` file on the
+  same machine; there is none in a container, so the watcher idles.
+- **Discord Rich Presence** — requires a local Discord client (IPC socket).
+- **VR overlay window, auto-launch, process/system monitoring** — VRChat and
+  the game process do not exist in a container.
+- **Tray icon / window management / native file dialogs** — replaced with
+  browser equivalents (web notifications, clipboard read) or no-ops.
+
+## Build notes
+
+- Frontend stage: `node:24-bookworm-slim` + `npm ci` + `vite build src`.
+  `ELECTRON_SKIP_BINARY_DOWNLOAD=1` avoids downloading the Electron binary.
+- Backend stage: `dotnet/sdk:10.0`, published framework-dependent for
+  `linux-x64` with `-p:Platform=x64` (required by `Dotnet/Directory.Build.props`).
+- Runtime stage: `dotnet/aspnet:10.0` plus `libfontconfig1` (SkiaSharp).
+- The third-party-licenses step (`npm run build:licenses`) is not part of the
+  web build; run it on a machine with a populated NuGet cache if needed.
+
+## Local (non-Docker) verification
+
+The web host also runs natively, which is handy for debugging:
+
+```sh
+npm ci
+npx vite build src
+VRCX_WEB_ROOT=build/html VRCX_CONFIG_DIR=/tmp/vrcx-data dotnet run --project Dotnet/VRCX-Web
+```

@@ -1,0 +1,15 @@
+# Keep the build context small; the Dockerfile copies only what it needs.
+.git
+.github
+.vscode
+node_modules
+build
+src-electron
+Installer
+README
+coverage
+**/bin
+**/obj
+obj1
+*.log
+.env.sentry-build-plugin
