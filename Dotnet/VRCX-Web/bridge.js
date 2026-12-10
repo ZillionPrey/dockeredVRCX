@@ -16,8 +16,13 @@
     window.WINDOWS = false;
     window.LINUX = true;
 
+    // Resolve /interop against the page path so the app also works behind a
+    // reverse proxy mounted under a sub-path (hash routing never changes the path).
+    const basePath = location.pathname.endsWith('/')
+        ? location.pathname
+        : location.pathname.replace(/\/[^/]*$/, '/');
     const wsUrl =
-        (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/interop';
+        (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + basePath + 'interop';
 
     let ws = null;
     let nextId = 1;
