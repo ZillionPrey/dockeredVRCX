@@ -874,7 +874,8 @@
                     "latest_app_version_refresh": "Click to refresh",
                     "latest_commit": "Latest Commit",
                     "repository_url": "Repository URL",
-                    "support": "Support"
+                    "support": "Support",
+                    "support_telegram": "Telegram: ZillionPrey"
                 },
                 "vrcx_updater": {
                     "header": "VRCX Updater",

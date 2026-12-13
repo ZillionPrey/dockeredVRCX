@@ -34,12 +34,14 @@
                 </div>
             </div>
 
-            <div class="flex flex-col gap-0.5 px-1 py-1 cursor-pointer" @click="openExternalLink(links.discord)">
+            <div class="flex flex-col gap-0.5 px-1 py-1 cursor-pointer" @click="openExternalLink(links.telegram)">
                 <div class="flex-1">
                     <span class="block truncate font-medium text-sm leading-[18px]">{{
                         t('view.settings.general.general.support')
                     }}</span>
-                    <span v-once class="block truncate text-xs text-muted-foreground">{{ links.discord }}</span>
+                    <span v-once class="block truncate text-xs text-muted-foreground">{{
+                        t('view.settings.general.general.support_telegram')
+                    }}</span>
                 </div>
             </div>
         </SettingsGroup>
@@ -69,66 +71,6 @@
             <div v-else class="text-sm text-muted-foreground">
                 {{ t('view.settings.general.vrcx_updater.updater_disabled') }}
             </div>
-        </SettingsGroup>
-
-        <SettingsGroup :title="t('view.settings.general.application.header')">
-            <SettingsItem v-if="!isLinux" :label="t('view.settings.general.application.startup')" toggle>
-                <Switch
-                    :model-value="isStartAtWindowsStartup"
-                    :ariaLabel="t('view.settings.general.application.startup')"
-                    @update:modelValue="setIsStartAtWindowsStartup" />
-            </SettingsItem>
-
-            <SettingsItem v-if="!isLinux" :label="t('view.settings.general.application.minimized')" toggle>
-                <Switch
-                    :model-value="isStartAsMinimizedState"
-                    :ariaLabel="t('view.settings.general.application.minimized')"
-                    @update:modelValue="setIsStartAsMinimizedState" />
-            </SettingsItem>
-            <SettingsItem
-                v-else
-                :label="t('view.settings.general.application.minimized')"
-                :description="t('view.settings.general.application.startup_linux')"
-                toggle>
-                <Switch
-                    :model-value="isStartAsMinimizedState"
-                    :ariaLabel="t('view.settings.general.application.minimized')"
-                    @update:modelValue="setIsStartAsMinimizedState" />
-            </SettingsItem>
-
-            <SettingsItem v-if="!isMacOS" :label="t('view.settings.general.application.tray')" toggle>
-                <Switch
-                    :model-value="isCloseToTray"
-                    :ariaLabel="t('view.settings.general.application.tray')"
-                    @update:modelValue="setIsCloseToTray" />
-            </SettingsItem>
-
-            <SettingsItem
-                v-if="!isLinux"
-                :label="t('view.settings.general.application.disable_gpu_acceleration')"
-                :description="t('view.settings.general.application.disable_gpu_acceleration_tooltip')"
-                toggle>
-                <Switch
-                    :model-value="disableGpuAcceleration"
-                    :ariaLabel="t('view.settings.general.application.disable_gpu_acceleration')"
-                    @update:modelValue="setDisableGpuAcceleration" />
-            </SettingsItem>
-
-            <SettingsItem
-                v-if="!isLinux"
-                :label="t('view.settings.general.application.disable_vr_overlay_gpu_acceleration')"
-                :description="t('view.settings.general.application.disable_gpu_acceleration_tooltip')"
-                toggle>
-                <Switch
-                    :model-value="disableVrOverlayGpuAcceleration"
-                    @update:modelValue="setDisableVrOverlayGpuAcceleration" />
-            </SettingsItem>
-
-            <SettingsItem :label="t('view.settings.general.application.proxy')">
-                <Button size="sm" variant="outline" @click="promptProxySettings">{{
-                    t('view.settings.general.application.proxy')
-                }}</Button>
-            </SettingsItem>
         </SettingsGroup>
 
         <SettingsGroup :title="t('view.settings.general.contributors.header')">
@@ -169,11 +111,10 @@
 <script setup>
     import { computed, defineAsyncComponent, ref } from 'vue';
     import { Button } from '@/components/ui/button';
-    import { Switch } from '@/components/ui/switch';
     import { storeToRefs } from 'pinia';
     import { useI18n } from 'vue-i18n';
 
-    import { useGeneralSettingsStore, useVRCXUpdaterStore } from '@/stores';
+    import { useVRCXUpdaterStore } from '@/stores';
     import { links } from '@/shared/constants';
     import { openExternalLink } from '@/shared/utils';
 
@@ -182,25 +123,7 @@
 
     const { t } = useI18n();
 
-    const generalSettingsStore = useGeneralSettingsStore();
     const vrcxUpdaterStore = useVRCXUpdaterStore();
-
-    const {
-        isStartAtWindowsStartup,
-        isStartAsMinimizedState,
-        isCloseToTray,
-        disableGpuAcceleration,
-        disableVrOverlayGpuAcceleration
-    } = storeToRefs(generalSettingsStore);
-
-    const {
-        setIsStartAtWindowsStartup,
-        setIsStartAsMinimizedState,
-        setIsCloseToTray,
-        setDisableGpuAcceleration,
-        setDisableVrOverlayGpuAcceleration,
-        promptProxySettings
-    } = generalSettingsStore;
 
     const { appVersion, noUpdater, latestCommit, pendingVRCXUpdate, checkingForVRCXUpdate } =
         storeToRefs(vrcxUpdaterStore);
@@ -215,10 +138,6 @@
     });
 
     const ossDialog = ref(false);
-    const isLinux = computed(() => LINUX);
-    const isMacOS = computed(() => {
-        return navigator.platform.indexOf('Mac') > -1;
-    });
 
     const OpenSourceSoftwareNoticeDialog = defineAsyncComponent(
         () => import('../../dialogs/OpenSourceSoftwareNoticeDialog.vue')
