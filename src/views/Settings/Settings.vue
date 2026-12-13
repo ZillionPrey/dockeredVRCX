@@ -17,9 +17,6 @@
                 <template #notifications>
                     <NotificationsTab />
                 </template>
-                <template #vr>
-                    <VrTab />
-                </template>
                 <template #media>
                     <MediaTab />
                 </template>
@@ -46,7 +43,6 @@
     import NotificationsTab from './components/Tabs/NotificationsTab.vue';
     import SocialTab from './components/Tabs/SocialTab.vue';
     import SystemTab from './components/Tabs/SystemTab.vue';
-    import VrTab from './components/Tabs/VrTab.vue';
 
     const { t } = useI18n();
     const settingsTabs = computed(() => [
@@ -54,7 +50,6 @@
         { value: 'interface', label: t('view.settings.category.interface') },
         { value: 'social', label: t('view.settings.category.social') },
         { value: 'notifications', label: t('view.settings.category.notifications') },
-        { value: 'vr', label: t('view.settings.category.vr') },
         { value: 'media', label: t('view.settings.category.media') },
         { value: 'integrations', label: t('view.settings.category.integrations') },
         { value: 'advanced', label: t('view.settings.category.advanced') }

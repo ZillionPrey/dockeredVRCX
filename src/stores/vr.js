@@ -8,7 +8,6 @@ import { useFriendStore } from './friend';
 import { useGameLogStore } from './gameLog';
 import { useGameStore } from './game';
 import { useLocationStore } from './location';
-import { useNotificationsSettingsStore } from './settings/notifications';
 import { usePhotonStore } from './photon';
 import { useSharedFeedStore } from './sharedFeed';
 import { useUserStore } from './user';
@@ -20,7 +19,6 @@ export const useVrStore = defineStore('Vr', () => {
     const advancedSettingsStore = useAdvancedSettingsStore();
     const wristOverlaySettingsStore = useWristOverlaySettingsStore();
     const locationStore = useLocationStore();
-    const notificationsSettingsStore = useNotificationsSettingsStore();
     const photonStore = usePhotonStore();
     const appearanceSettingsStore = useAppearanceSettingsStore();
     const gameStore = useGameStore();
@@ -95,12 +93,9 @@ export const useVrStore = defineStore('Vr', () => {
 
         /**
          * @typedef {object} VrConfigVarsPayload
-         * @property {boolean} overlayNotifications
          * @property {boolean} hideDevicesFromFeed
          * @property {boolean} vrOverlayCpuUsage
          * @property {boolean} minimalFeed
-         * @property {string} notificationPosition
-         * @property {number} notificationTimeout
          * @property {number} photonOverlayMessageTimeout
          * @property {string} notificationTheme
          * @property {boolean} backgroundEnabled
@@ -113,12 +108,9 @@ export const useVrStore = defineStore('Vr', () => {
 
         /** @type {VrConfigVarsPayload} */
         const VRConfigVars = {
-            overlayNotifications: notificationsSettingsStore.overlayNotifications,
             hideDevicesFromFeed: wristOverlaySettingsStore.hideDevicesFromFeed,
             vrOverlayCpuUsage: wristOverlaySettingsStore.vrOverlayCpuUsage,
             minimalFeed: wristOverlaySettingsStore.minimalFeed,
-            notificationPosition: notificationsSettingsStore.notificationPosition,
-            notificationTimeout: notificationsSettingsStore.notificationTimeout,
             photonOverlayMessageTimeout: photonStore.photonOverlayMessageTimeout,
             notificationTheme,
             backgroundEnabled: wristOverlaySettingsStore.vrBackgroundEnabled,
@@ -143,17 +135,11 @@ export const useVrStore = defineStore('Vr', () => {
             overlayHand: 0
         };
         if (
-            notificationsSettingsStore.openVR &&
             gameStore.isSteamVRRunning &&
             ((gameStore.isGameRunning && !gameStore.isGameNoVR) || wristOverlaySettingsStore.openVRAlways)
         ) {
             let hmdOverlay = false;
-            if (
-                notificationsSettingsStore.overlayNotifications ||
-                advancedSettingsStore.progressPie ||
-                photonStore.photonEventOverlay ||
-                photonStore.timeoutHudOverlay
-            ) {
+            if (advancedSettingsStore.progressPie || photonStore.photonEventOverlay || photonStore.timeoutHudOverlay) {
                 hmdOverlay = true;
             }
             newState = {

@@ -22,22 +22,7 @@
                 }}</Button>
             </SettingsItem>
 
-            <SettingsItem
-                :label="t('view.settings.notifications.notifications.notification_alarm_sound')"
-                :description="
-                    notificationAlarmSound.split(/[\\/]/).pop() ||
-                    t('view.settings.notifications.notifications.notification_alarm_sound_default')
-                ">
-                <Button size="sm" variant="outline" @click="browseNotificationAlarmSound">{{
-                    t('view.settings.notifications.notifications.notification_alarm_sound_browse')
-                }}</Button>
-                <Button
-                    v-if="notificationAlarmSound"
-                    size="sm"
-                    variant="outline"
-                    @click="clearNotificationAlarmSound"
-                    >{{ t('view.settings.notifications.notifications.notification_alarm_sound_reset') }}</Button
-                >
+            <SettingsItem :label="t('view.settings.notifications.notifications.notification_alarm_sound')">
                 <Button v-if="isNotificationAlarmPlaying" size="sm" variant="outline" @click="stopNotificationAlarm"
                     ><Square />{{
                         t('view.settings.notifications.notifications.notification_alarm_sound_stop')
@@ -127,41 +112,11 @@
                         <SelectItem value="Never">{{
                             t('view.settings.notifications.notifications.conditions.never')
                         }}</SelectItem>
-                        <SelectItem value="Desktop Mode">{{
-                            t('view.settings.notifications.notifications.conditions.desktop')
-                        }}</SelectItem>
-                        <SelectItem value="Inside VR">{{
-                            t('view.settings.notifications.notifications.conditions.inside_vr')
-                        }}</SelectItem>
-                        <SelectItem value="Outside VR">{{
-                            t('view.settings.notifications.notifications.conditions.outside_vr')
-                        }}</SelectItem>
-                        <SelectItem value="Game Running">{{
-                            t('view.settings.notifications.notifications.conditions.inside_vrchat')
-                        }}</SelectItem>
-                        <SelectItem value="Game Closed">{{
-                            t('view.settings.notifications.notifications.conditions.outside_vrchat')
-                        }}</SelectItem>
                         <SelectItem value="Always">{{
                             t('view.settings.notifications.notifications.conditions.always')
                         }}</SelectItem>
                     </SelectContent>
                 </Select>
-            </SettingsItem>
-
-            <SettingsItem
-                :label="
-                    t('view.settings.notifications.notifications.desktop_notifications.desktop_notification_while_afk')
-                "
-                toggle>
-                <Switch
-                    :model-value="afkDesktopToast"
-                    :ariaLabel="
-                        t(
-                            'view.settings.notifications.notifications.desktop_notifications.desktop_notification_while_afk'
-                        )
-                    "
-                    @update:modelValue="setAfkDesktopToast" />
             </SettingsItem>
         </SettingsGroup>
 
@@ -174,15 +129,6 @@
                     <SelectContent>
                         <SelectItem value="Never">{{
                             t('view.settings.notifications.notifications.conditions.never')
-                        }}</SelectItem>
-                        <SelectItem value="Inside VR">{{
-                            t('view.settings.notifications.notifications.conditions.inside_vr')
-                        }}</SelectItem>
-                        <SelectItem value="Game Running">{{
-                            t('view.settings.notifications.notifications.conditions.inside_vrchat')
-                        }}</SelectItem>
-                        <SelectItem value="Game Closed">{{
-                            t('view.settings.notifications.notifications.conditions.outside_vrchat')
                         }}</SelectItem>
                         <SelectItem value="Always">{{
                             t('view.settings.notifications.notifications.conditions.always')
@@ -268,8 +214,6 @@
 
     const {
         desktopToast,
-        afkDesktopToast,
-        notificationAlarmSound,
         notificationAlarmVolume,
         notificationAlarmRepeat,
         isNotificationAlarmPlaying,
@@ -284,9 +228,6 @@
 
     const {
         setDesktopToast,
-        setAfkDesktopToast,
-        browseNotificationAlarmSound,
-        clearNotificationAlarmSound,
         playNotificationAlarm,
         stopNotificationAlarm,
         setNotificationAlarmVolume,

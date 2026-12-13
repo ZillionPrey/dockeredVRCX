@@ -29,13 +29,10 @@ import {
 import { database, dbVars } from '../../services/database';
 import { getNotificationCategory, getNotificationTs } from '../../shared/utils/notificationCategory';
 import { AppDebug } from '../../services/appConfig';
-import { createOverlayDispatch } from './overlayDispatch';
 import { flashWindow } from '../../shared/utils/base/ui';
-import { useAdvancedSettingsStore } from '../settings/advanced';
 import { useFavoriteStore } from '../favorite';
 import { useFriendStore } from '../friend';
 import { handleFriendAdd } from '../../coordinators/friendRelationshipCoordinator';
-import { useGameStore } from '../game';
 import { useGeneralSettingsStore } from '../settings/general';
 
 import { showGroupDialog } from '../../coordinators/groupCoordinator';
@@ -59,11 +56,9 @@ export const useNotificationStore = defineStore('Notification', () => {
     const favoriteStore = useFavoriteStore();
     const friendStore = useFriendStore();
     const notificationsSettingsStore = useNotificationsSettingsStore();
-    const advancedSettingsStore = useAdvancedSettingsStore();
     const userStore = useUserStore();
     const wristOverlaySettingsStore = useWristOverlaySettingsStore();
     const uiStore = useUiStore();
-    const gameStore = useGameStore();
     const sharedFeedStore = useSharedFeedStore();
     const instanceStore = useInstanceStore();
     const modalStore = useModalStore();
@@ -862,28 +857,10 @@ export const useNotificationStore = defineStore('Notification', () => {
             return;
         }
 
-        const notiConditions = {
-            Always: () => true,
-            'Inside VR': () => gameStore.isSteamVRRunning,
-            'Outside VR': () => !gameStore.isSteamVRRunning,
-            'Game Closed': () => !gameStore.isGameRunning, // Also known as "Outside VRChat"
-            'Game Running': () => gameStore.isGameRunning, // Also known as "Inside VRChat"
-            'Desktop Mode': () => gameStore.isGameNoVR && gameStore.isGameRunning,
-            AFK: () =>
-                notificationsSettingsStore.afkDesktopToast &&
-                gameStore.isHmdAfk &&
-                gameStore.isGameRunning &&
-                !gameStore.isGameNoVR
-        };
-
-        const playNotificationTTS = notiConditions[notificationsSettingsStore.notificationTTS]?.();
-        const playDesktopToast = notiConditions[notificationsSettingsStore.desktopToast]?.() || notiConditions['AFK']();
-
-        const playOverlayToast = notiConditions[notificationsSettingsStore.overlayToast]?.();
-        const playOverlayNotification = notificationsSettingsStore.overlayNotifications && playOverlayToast;
-        const playXSNotification = notificationsSettingsStore.xsNotifications && playOverlayToast;
-        const playOvrtHudNotifications = notificationsSettingsStore.ovrtHudNotifications && playOverlayToast;
-        const playOvrtWristNotifications = notificationsSettingsStore.ovrtWristNotifications && playOverlayToast;
+        // The web build has no VR overlay and no game process, so only the
+        // Never/Always settings are meaningful here.
+        const playNotificationTTS = notificationsSettingsStore.notificationTTS === 'Always';
+        const playDesktopToast = notificationsSettingsStore.desktopToast === 'Always';
 
         let message = '';
         if (noty.title) {
@@ -900,48 +877,8 @@ export const useNotificationStore = defineStore('Notification', () => {
         if (playNotificationTTS) {
             playNotyTTS(noty, displayName, message);
         }
-        if (
-            playDesktopToast ||
-            playXSNotification ||
-            playOvrtHudNotifications ||
-            playOvrtWristNotifications ||
-            playOverlayNotification
-        ) {
-            if (notificationsSettingsStore.imageNotifications) {
-                notySaveImage(noty).then((image) => {
-                    if (playXSNotification) {
-                        displayXSNotification(noty, message, image);
-                    }
-                    if (playOvrtHudNotifications || playOvrtWristNotifications) {
-                        displayOvrtNotification(
-                            playOvrtHudNotifications,
-                            playOvrtWristNotifications,
-                            noty,
-                            message,
-                            image
-                        );
-                    }
-                    if (playDesktopToast) {
-                        displayDesktopToast(noty, message, image);
-                    }
-                    if (playOverlayNotification) {
-                        displayOverlayNotification(noty, message, image);
-                    }
-                });
-            } else {
-                if (playXSNotification) {
-                    displayXSNotification(noty, message, '');
-                }
-                if (playOvrtHudNotifications || playOvrtWristNotifications) {
-                    displayOvrtNotification(playOvrtHudNotifications, playOvrtWristNotifications, noty, message, '');
-                }
-                if (playDesktopToast) {
-                    displayDesktopToast(noty, message, '');
-                }
-                if (playOverlayNotification) {
-                    displayOverlayNotification(noty, message, '');
-                }
-            }
+        if (playDesktopToast) {
+            displayDesktopToast(noty, message);
         }
     }
 
@@ -966,21 +903,19 @@ export const useNotificationStore = defineStore('Notification', () => {
         }
     }
 
-    const {
-        notySaveImage,
-        displayDesktopToast,
-        displayOverlayNotification,
-        displayXSNotification,
-        displayOvrtNotification
-    } = createOverlayDispatch({
-        getUserIdFromNoty,
-        queryRequest,
-        notificationsSettingsStore,
-        advancedSettingsStore
-    });
-
-    // Overlay dispatch functions (notySaveImage, displayDesktopToast, etc.)
-    // are in ./overlayDispatch.js — destructured above via createOverlayDispatch().
+    /**
+     * In-app toast instead of the desktop notification the Electron preload
+     * provided; the browser build has no other channel.
+     *
+     * @param {object} noty
+     * @param {string} message
+     */
+    function displayDesktopToast(noty, message) {
+        const result = getNotificationMessage(noty, message);
+        if (result) {
+            toast(result.title, { description: result.body });
+        }
+    }
 
     /**
      * @param {object} noty

@@ -1,27 +1,9 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import { toast } from 'vue-sonner';
-import { useI18n } from 'vue-i18n';
 
 import { sharedFeedFiltersDefaults } from '../../shared/constants';
-import { useModalStore } from '../modal';
-import { useVrStore } from '../vr';
 
 import configRepository from '../../services/config';
-
-const audioMimeTypes = {
-    '.mp3': 'audio/mpeg',
-    '.wav': 'audio/wav',
-    '.ogg': 'audio/ogg',
-    '.oga': 'audio/ogg',
-    '.opus': 'audio/ogg',
-    '.flac': 'audio/flac',
-    '.m4a': 'audio/mp4',
-    '.mp4': 'audio/mp4',
-    '.aac': 'audio/aac',
-    '.webm': 'audio/webm',
-    '.weba': 'audio/webm'
-};
 
 // shortcut: VRChat's queue-ready hold time is unverified, raise if slots stay open longer
 const ALARM_REPEAT_MAX_MS = 60_000;
@@ -57,41 +39,10 @@ function playAlarmChime(volume, onEnded) {
     return { ctx, master };
 }
 
-/**
- * @param {string} path
- * @returns {Promise<HTMLAudioElement | null>}
- */
-async function loadAlarmAudio(path) {
-    const mimeType = audioMimeTypes[path.slice(path.lastIndexOf('.')).toLowerCase()];
-    if (!mimeType) {
-        return null;
-    }
-    const base64 = await AppApi.GetAudioBase64(path).catch(() => null);
-    if (!base64) {
-        return null;
-    }
-    return new Audio(`data:${mimeType};base64,${base64}`);
-}
-
 export const useNotificationsSettingsStore = defineStore('NotificationsSettings', () => {
-    const vrStore = useVrStore();
-    const modalStore = useModalStore();
-
-    const { t } = useI18n();
-
-    const overlayToast = ref('Game Running');
-    const openVR = ref(false);
-    const overlayNotifications = ref(true);
-    const xsNotifications = ref(true);
-    const ovrtHudNotifications = ref(true);
-    const ovrtWristNotifications = ref(false);
-    const imageNotifications = ref(true);
     const desktopToast = ref('Never');
-    const afkDesktopToast = ref(false);
-    const notificationAlarmSound = ref('');
     const notificationAlarmVolume = ref(100);
     const notificationAlarmRepeat = ref(false);
-    let notificationAlarmAudio = null;
     let activeAlarmChime = null;
     let alarmRepeatTimer = null;
     const isNotificationAlarmPlaying = ref(false);
@@ -196,22 +147,11 @@ export const useNotificationsSettingsStore = defineStore('NotificationsSettings'
     const notificationTTSVoice = ref(0);
     const TTSvoices = ref([]);
     const notificationTTSTest = ref('');
-    const notificationPosition = ref('topCenter');
-    const notificationTimeout = ref(3000);
 
     async function initNotificationsSettings() {
         const [
-            overlayToastConfig,
-            overlayNotificationsConfig,
-            openVRConfig,
-            xsNotificationsConfig,
-            ovrtHudNotificationsConfig,
-            ovrtWristNotificationsConfig,
-            imageNotificationsConfig,
             desktopToastConfig,
-            afkDesktopToastConfig,
             queueReadyAlarmConfig,
-            notificationAlarmSoundConfig,
             notificationAlarmVolumeConfig,
             notificationAlarmRepeatConfig,
             notificationTTSConfig,
@@ -219,21 +159,10 @@ export const useNotificationsSettingsStore = defineStore('NotificationsSettings'
             inventoryBundleNotificationsConfig,
             freeStoreItemNotificationsConfig,
             sharedFeedFiltersConfig,
-            notificationTTSVoiceConfig,
-            notificationPositionConfig,
-            notificationTimeoutConfig
+            notificationTTSVoiceConfig
         ] = await Promise.all([
-            configRepository.getString('VRCX_overlayToast', 'Game Running'),
-            configRepository.getBool('VRCX_overlayNotifications', true),
-            configRepository.getBool('openVR', false),
-            configRepository.getBool('VRCX_xsNotifications', true),
-            configRepository.getBool('VRCX_ovrtHudNotifications', true),
-            configRepository.getBool('VRCX_ovrtWristNotifications', false),
-            configRepository.getBool('VRCX_imageNotifications', true),
             configRepository.getString('VRCX_desktopToast', 'Never'),
-            configRepository.getBool('VRCX_afkDesktopToast', false),
             configRepository.getBool('VRCX_queueReadyAlarm', false),
-            configRepository.getString('VRCX_notificationAlarmSound', ''),
             configRepository.getInt('VRCX_notificationAlarmVolume', 100),
             configRepository.getBool('VRCX_notificationAlarmRepeat', false),
             configRepository.getString('VRCX_notificationTTS', 'Never'),
@@ -241,21 +170,10 @@ export const useNotificationsSettingsStore = defineStore('NotificationsSettings'
             configRepository.getBool('VRCX_inventoryBundleNotifications', true),
             configRepository.getBool('VRCX_freeStoreItemNotifications', true),
             configRepository.getString('sharedFeedFilters', JSON.stringify(sharedFeedFiltersDefaults)),
-            configRepository.getString('VRCX_notificationTTSVoice', '0'),
-            configRepository.getString('VRCX_notificationPosition', 'topCenter'),
-            configRepository.getString('VRCX_notificationTimeout', '3000')
+            configRepository.getString('VRCX_notificationTTSVoice', '0')
         ]);
 
-        overlayToast.value = overlayToastConfig;
-        openVR.value = openVRConfig;
-        overlayNotifications.value = overlayNotificationsConfig;
-        xsNotifications.value = xsNotificationsConfig;
-        ovrtHudNotifications.value = ovrtHudNotificationsConfig;
-        ovrtWristNotifications.value = ovrtWristNotificationsConfig;
-        imageNotifications.value = imageNotificationsConfig;
         desktopToast.value = desktopToastConfig;
-        afkDesktopToast.value = afkDesktopToastConfig;
-        notificationAlarmSound.value = notificationAlarmSoundConfig;
         notificationAlarmVolume.value = notificationAlarmVolumeConfig;
         notificationAlarmRepeat.value = notificationAlarmRepeatConfig;
         notificationTTS.value = notificationTTSConfig;
@@ -265,8 +183,6 @@ export const useNotificationsSettingsStore = defineStore('NotificationsSettings'
         sharedFeedFilters.value = JSON.parse(sharedFeedFiltersConfig);
         notificationTTSVoice.value = Number(notificationTTSVoiceConfig);
         TTSvoices.value = speechSynthesis.getVoices();
-        notificationPosition.value = notificationPositionConfig;
-        notificationTimeout.value = Number(notificationTimeoutConfig);
 
         initSharedFeedFilters(queueReadyAlarmConfig);
 
@@ -278,76 +194,12 @@ export const useNotificationsSettingsStore = defineStore('NotificationsSettings'
 
     initNotificationsSettings();
 
-    function setOverlayToast(value) {
-        overlayToast.value = value;
-        configRepository.setString('VRCX_overlayToast', value);
-    }
-    function setOverlayNotifications() {
-        overlayNotifications.value = !overlayNotifications.value;
-        configRepository.setBool('VRCX_overlayNotifications', overlayNotifications.value);
-    }
-    function setOpenVR() {
-        openVR.value = !openVR.value;
-        configRepository.setBool('openVR', openVR.value);
-    }
-    function setXsNotifications() {
-        xsNotifications.value = !xsNotifications.value;
-        configRepository.setBool('VRCX_xsNotifications', xsNotifications.value);
-    }
-    function setOvrtHudNotifications() {
-        ovrtHudNotifications.value = !ovrtHudNotifications.value;
-        configRepository.setBool('VRCX_ovrtHudNotifications', ovrtHudNotifications.value);
-    }
-    function setOvrtWristNotifications() {
-        ovrtWristNotifications.value = !ovrtWristNotifications.value;
-        configRepository.setBool('VRCX_ovrtWristNotifications', ovrtWristNotifications.value);
-    }
-    function setImageNotifications() {
-        imageNotifications.value = !imageNotifications.value;
-        configRepository.setBool('VRCX_imageNotifications', imageNotifications.value);
-    }
-
-    function changeNotificationPosition(value) {
-        notificationPosition.value = value;
-        configRepository.setString('VRCX_notificationPosition', notificationPosition.value);
-        vrStore.updateVRConfigVars();
-    }
     /**
      * @param {string} value
      */
     function setDesktopToast(value) {
         desktopToast.value = value;
         configRepository.setString('VRCX_desktopToast', value);
-    }
-    function setAfkDesktopToast() {
-        afkDesktopToast.value = !afkDesktopToast.value;
-        configRepository.setBool('VRCX_afkDesktopToast', afkDesktopToast.value);
-    }
-    async function browseNotificationAlarmSound() {
-        const patterns = Object.keys(audioMimeTypes)
-            .map((ext) => `*${ext}`)
-            .join(';');
-        const path = LINUX
-            ? await window.electron.openFileDialog()
-            : await AppApi.OpenFileSelectorDialog('', '.mp3', `Audio Files (${patterns})|${patterns}`);
-        if (!path) {
-            return;
-        }
-        const audio = await loadAlarmAudio(path);
-        if (!audio) {
-            toast.error(t('view.settings.notifications.notifications.notification_alarm_sound_invalid'));
-            return;
-        }
-        stopNotificationAlarm();
-        notificationAlarmSound.value = path;
-        notificationAlarmAudio = audio;
-        configRepository.setString('VRCX_notificationAlarmSound', path);
-    }
-    function clearNotificationAlarmSound() {
-        stopNotificationAlarm();
-        notificationAlarmSound.value = '';
-        notificationAlarmAudio = null;
-        configRepository.remove('VRCX_notificationAlarmSound');
     }
     /**
      * @param {number} volume - 0 to 1
@@ -375,32 +227,14 @@ export const useNotificationsSettingsStore = defineStore('NotificationsSettings'
     /**
      * @param {{ repeat?: boolean }} [options] - Repeat: loop until the window is focused, if the setting is on
      */
-    async function playNotificationAlarm({ repeat = false } = {}) {
-        const path = notificationAlarmSound.value;
-        if (path && !notificationAlarmAudio) {
-            const audio = await loadAlarmAudio(path);
-            // an overlapping call may have loaded it first; keep that one so stop can still reach it
-            if (path === notificationAlarmSound.value && !notificationAlarmAudio) {
-                notificationAlarmAudio = audio;
-            }
-        }
+    function playNotificationAlarm({ repeat = false } = {}) {
         stopNotificationAlarm();
         const volume = notificationAlarmVolume.value / 100;
         if (repeat && notificationAlarmRepeat.value && !document.hasFocus()) {
             alarmRepeatTimer = setTimeout(stopNotificationAlarm, ALARM_REPEAT_MAX_MS);
             window.addEventListener('focus', stopNotificationAlarm);
         }
-        if (!path || !notificationAlarmAudio) {
-            startAlarmChime(volume);
-            return;
-        }
-        notificationAlarmAudio.volume = volume;
-        notificationAlarmAudio.loop = Boolean(alarmRepeatTimer);
-        notificationAlarmAudio.onended = () => {
-            isNotificationAlarmPlaying.value = false;
-        };
-        isNotificationAlarmPlaying.value = true;
-        notificationAlarmAudio.play().catch(() => startAlarmChime(volume));
+        startAlarmChime(volume);
     }
     function stopNotificationAlarm() {
         clearTimeout(alarmRepeatTimer);
@@ -409,10 +243,6 @@ export const useNotificationsSettingsStore = defineStore('NotificationsSettings'
         if (activeAlarmChime) {
             activeAlarmChime.ctx.close().catch(() => {});
             activeAlarmChime = null;
-        }
-        if (notificationAlarmAudio) {
-            notificationAlarmAudio.pause();
-            notificationAlarmAudio.currentTime = 0;
         }
         isNotificationAlarmPlaying.value = false;
     }
@@ -423,9 +253,6 @@ export const useNotificationsSettingsStore = defineStore('NotificationsSettings'
         notificationAlarmVolume.value = value;
         configRepository.setInt('VRCX_notificationAlarmVolume', value);
         const volume = value / 100;
-        if (notificationAlarmAudio) {
-            notificationAlarmAudio.volume = volume;
-        }
         if (activeAlarmChime) {
             activeAlarmChime.master.gain.value = volume;
         }
@@ -602,50 +429,8 @@ export const useNotificationsSettingsStore = defineStore('NotificationsSettings'
         speechSynthesis.speak(tts);
     }
 
-    /**
-     * @param {number} seconds - Timeout in seconds
-     */
-    function setNotificationTimeout(seconds) {
-        const ms = Math.trunc(Number(seconds) * 1000);
-        if (isNaN(ms) || ms < 0) return;
-        notificationTimeout.value = ms;
-        configRepository.setString('VRCX_notificationTimeout', ms.toString());
-        vrStore.updateVRConfigVars();
-    }
-
-    function promptNotificationTimeout() {
-        modalStore
-            .prompt({
-                title: t('prompt.notification_timeout.header'),
-                description: t('prompt.notification_timeout.description'),
-                confirmText: t('prompt.notification_timeout.ok'),
-                cancelText: t('prompt.notification_timeout.cancel'),
-                inputValue: String(notificationTimeout.value / 1000),
-                pattern: /\d+$/,
-                errorMessage: t('prompt.notification_timeout.input_error')
-            })
-            .then(async ({ ok, value }) => {
-                if (!ok) return;
-                if (value && !isNaN(Number(value))) {
-                    notificationTimeout.value = Math.trunc(Number(value) * 1000);
-                    await configRepository.setString('VRCX_notificationTimeout', notificationTimeout.value.toString());
-                    vrStore.updateVRConfigVars();
-                }
-            })
-            .catch(() => {});
-    }
-
     return {
-        overlayToast,
-        openVR,
-        overlayNotifications,
-        xsNotifications,
-        ovrtHudNotifications,
-        ovrtWristNotifications,
-        imageNotifications,
         desktopToast,
-        afkDesktopToast,
-        notificationAlarmSound,
         notificationAlarmVolume,
         notificationAlarmRepeat,
         isNotificationAlarmPlaying,
@@ -658,20 +443,8 @@ export const useNotificationsSettingsStore = defineStore('NotificationsSettings'
         notificationTTSVoice,
         TTSvoices,
         notificationTTSTest,
-        notificationPosition,
-        notificationTimeout,
 
-        setOverlayToast,
-        setOpenVR,
-        setOverlayNotifications,
-        setXsNotifications,
-        setOvrtHudNotifications,
-        setOvrtWristNotifications,
-        setImageNotifications,
         setDesktopToast,
-        setAfkDesktopToast,
-        browseNotificationAlarmSound,
-        clearNotificationAlarmSound,
         playNotificationAlarm,
         stopNotificationAlarm,
         setNotificationAlarmVolume,
@@ -684,9 +457,6 @@ export const useNotificationsSettingsStore = defineStore('NotificationsSettings'
         changeTTSVoice,
         saveNotificationTTS,
         testNotificationTTS,
-        speak,
-        changeNotificationPosition,
-        setNotificationTimeout,
-        promptNotificationTimeout
+        speak
     };
 });
