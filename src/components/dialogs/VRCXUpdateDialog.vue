@@ -4,7 +4,7 @@
             <DialogHeader>
                 <DialogTitle>{{ t('dialog.vrcx_updater.header') }}</DialogTitle>
             </DialogHeader>
-            <div class="mt-2 flex flex-col gap-3 text-sm">
+            <div class="mt-2 flex min-w-0 flex-col gap-3 text-sm">
                 <div class="flex flex-col gap-1">
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-muted-foreground">{{ t('dialog.vrcx_updater.deployed') }}</span>
@@ -24,7 +24,7 @@
                     </div>
                 </div>
 
-                <Alert v-if="pendingVRCXUpdate">
+                <Alert v-if="pendingVRCXUpdate" class="min-w-0">
                     <AlertDescription>
                         <p class="font-medium">{{ t('dialog.vrcx_updater.update_available_title') }}</p>
                         <p v-if="latestCommit && latestCommit.message" class="mt-1 text-xs">
