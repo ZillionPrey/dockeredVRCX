@@ -10,10 +10,6 @@
                         </SidebarMenuButton>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent side="right" align="start" class="w-56">
-                        <DropdownMenuItem @click="emit('show-changelog')">
-                            <span>{{ t('nav_menu.changelog') }}</span>
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
                         <DropdownMenuLabel>{{ t('nav_menu.resources') }}</DropdownMenuLabel>
                         <DropdownMenuItem @click="emit('support-link', 'wiki')">
                             <span>{{ t('nav_menu.wiki') }}</span>
@@ -37,7 +33,7 @@
                             <span class="relative inline-flex size-6 items-center justify-center">
                                 <i class="ri-settings-3-line text-lg" />
                                 <span
-                                    v-if="hasPendingUpdate || hasPendingInstall"
+                                    v-if="hasPendingUpdate"
                                     class="absolute top-0.5 -right-1 h-1.5 w-1.5 rounded-full bg-red-500"></span>
                             </span>
                             <span v-show="!isCollapsed">{{ t('nav_tooltip.manage') }}</span>
@@ -62,12 +58,10 @@
                             </div>
                         </div>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                            v-if="hasPendingUpdate || hasPendingInstall"
-                            @click="emit('show-vrcx-update-dialog')">
+                        <DropdownMenuItem v-if="hasPendingUpdate" @click="emit('show-vrcx-update-dialog')">
                             <span>{{ t('nav_menu.update_available') }}</span>
                         </DropdownMenuItem>
-                        <DropdownMenuSeparator v-if="hasPendingUpdate || hasPendingInstall" />
+                        <DropdownMenuSeparator v-if="hasPendingUpdate" />
                         <DropdownMenuItem @click="emit('settings-click')">
                             <span>{{ t('nav_tooltip.settings') }}</span>
                         </DropdownMenuItem>
@@ -200,10 +194,6 @@
             type: Boolean,
             default: false
         },
-        hasPendingInstall: {
-            type: Boolean,
-            default: false
-        },
         version: {
             type: String,
             default: '-'
@@ -247,7 +237,6 @@
     });
 
     const emit = defineEmits([
-        'show-changelog',
         'support-link',
         'toggle-theme',
         'show-vrcx-update-dialog',

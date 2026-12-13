@@ -17,9 +17,6 @@ WORKDIR /build
 # .npmrc carries the repo's engine-strict/min-release-age settings;
 # package-lock.json pins every dependency.
 COPY package.json package-lock.json .npmrc ./
-
-# The web build never needs the Electron binary.
-ENV ELECTRON_SKIP_BINARY_DOWNLOAD=1
 RUN npm ci --no-audit --no-fund
 
 # vite.config.js reads ../Version relative to src/
@@ -27,6 +24,12 @@ COPY Version ./
 # onboarding dialogs import ../../../images/VRCX.png from the repo root
 COPY images ./images
 COPY src ./src
+
+# Stamp the deployed git commit so the UI can offer updates when GitHub has
+# newer commits. Pass it at build time, e.g.:
+#   VITE_GIT_COMMIT=$(git rev-parse HEAD) docker compose up -d --build
+ARG VITE_GIT_COMMIT=""
+ENV VITE_GIT_COMMIT=${VITE_GIT_COMMIT}
 RUN npx vite build src
 
 # ----------------------------- backend -----------------------------

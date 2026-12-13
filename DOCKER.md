@@ -24,13 +24,31 @@ docker build -t dockered-vrcx:latest .
 docker run -d --name vrcx -p 8063:8063 -v vrcx-data:/app/data dockered-vrcx:latest
 ```
 
+## Updating
+
+The frontend is stamped with the git commit it was built from
+(`VITE_GIT_COMMIT`), and the app compares that stamp against the latest
+commit on GitHub (default branch of `ZillionPrey/dockeredVRCX`) once per hour
+and on demand. When a newer commit exists, the UI shows an update badge and
+the update dialog explains how to apply it.
+
+To update, pull and rebuild on the server, restamping the new commit:
+
+```sh
+git pull
+VITE_GIT_COMMIT=$(git rev-parse HEAD) docker compose up -d --build
+```
+
+Building without `VITE_GIT_COMMIT` simply disables update detection (badge
+and buttons stay hidden).
+
 ## Configuration
 
-| Environment variable | Default     | Purpose                                        |
-| -------------------- | ----------- | ---------------------------------------------- |
-| `VRCX_WEB_PORT`      | `8063`      | HTTP port the host listens on                  |
-| `VRCX_WEB_ROOT`      | `/app/html` | Directory with the built frontend              |
-| `VRCX_CONFIG_DIR`    | `/app/data` | VRCX data dir (SQLite database, config, cookies) |
+| Environment variable | Default     | Purpose                                             |
+| -------------------- | ----------- | --------------------------------------------------- |
+| `VRCX_WEB_PORT`      | `8063`      | HTTP port the host listens on                       |
+| `VRCX_WEB_ROOT`      | `/app/html` | Directory with the built frontend                   |
+| `VRCX_CONFIG_DIR`    | `/app/data` | VRCX data dir (SQLite database, config, cookies)    |
 | `VRCX_PROXY`         | unset       | Optional upstream HTTP proxy for VRChat API traffic |
 
 ### Persistence
@@ -66,26 +84,22 @@ location /vrcx/ {
 
 ## Desktop-only features
 
-These degrade gracefully in the container (the backend classes stay callable
-and simply do nothing game-related):
+These are gone or degrade gracefully in the container (the backend classes
+stay callable and simply do nothing game-related):
 
-- **Game log / activity detection** — reads VRChat's `Output_log` file on the
-  same machine; there is none in a container, so the watcher idles.
-- **Discord Rich Presence** — requires a local Discord client (IPC socket).
-- **VR overlay window, auto-launch, process/system monitoring** — VRChat and
-  the game process do not exist in a container.
+- **Game log, activity detection, Discord Rich Presence and the VR overlay** —
+  removed from the web UI; there is no game or local Discord client in a
+  container anyway.
 - **Tray icon / window management / native file dialogs** — replaced with
   browser equivalents (web notifications, clipboard read) or no-ops.
 
 ## Build notes
 
-- Frontend stage: `node:24-bookworm-slim` + `npm ci` + `vite build src`.
-  `ELECTRON_SKIP_BINARY_DOWNLOAD=1` avoids downloading the Electron binary.
+- Frontend stage: `node:24-bookworm-slim` + `npm ci` + `vite build src`. The
+  build stamps `VITE_GIT_COMMIT` (see Updating below) into the bundle.
 - Backend stage: `dotnet/sdk:10.0`, published framework-dependent for
   `linux-x64` with `-p:Platform=x64` (required by `Dotnet/Directory.Build.props`).
 - Runtime stage: `dotnet/aspnet:10.0` plus `libfontconfig1` (SkiaSharp).
-- The third-party-licenses step (`npm run build:licenses`) is not part of the
-  web build; run it on a machine with a populated NuGet cache if needed.
 
 ## Local (non-Docker) verification
 

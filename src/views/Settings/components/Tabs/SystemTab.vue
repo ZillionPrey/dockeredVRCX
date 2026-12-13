@@ -13,12 +13,12 @@
             <div class="flex flex-col gap-0.5 px-1 py-1 cursor-pointer" @click="checkForVRCXUpdate">
                 <div class="flex-1">
                     <span class="block truncate font-medium text-sm leading-[18px]">{{
-                        t('view.settings.general.general.latest_app_version')
+                        t('view.settings.general.general.latest_commit')
                     }}</span>
                     <span
-                        v-if="latestAppVersion"
+                        v-if="latestCommitLabel"
                         class="block truncate text-xs text-muted-foreground"
-                        v-text="latestAppVersion"></span>
+                        v-text="latestCommitLabel"></span>
                     <span v-else class="block truncate text-xs text-muted-foreground">{{
                         t('view.settings.general.general.latest_app_version_refresh')
                     }}</span>
@@ -45,34 +45,26 @@
         </SettingsGroup>
 
         <SettingsGroup :title="t('view.settings.general.vrcx_updater.header')">
-            <div class="flex gap-2">
-                <Button size="sm" variant="outline" @click="showChangeLogDialog">{{
-                    t('view.settings.general.vrcx_updater.change_log')
-                }}</Button>
-                <Button v-if="!noUpdater" size="sm" variant="outline" @click="showVRCXUpdateDialog()">{{
-                    t('view.settings.general.vrcx_updater.change_build')
-                }}</Button>
-            </div>
-
             <template v-if="!noUpdater">
-                <SettingsItem :label="t('view.settings.general.vrcx_updater.update_action')">
-                    <Select :model-value="autoUpdateVRCX" @update:model-value="setAutoUpdateVRCX">
-                        <SelectTrigger size="sm">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="Off">{{
-                                t('view.settings.general.vrcx_updater.auto_update_off')
-                            }}</SelectItem>
-                            <SelectItem value="Notify">{{
-                                t('view.settings.general.vrcx_updater.auto_update_notify')
-                            }}</SelectItem>
-                            <SelectItem value="Auto Download">{{
-                                t('view.settings.general.vrcx_updater.auto_update_download')
-                            }}</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </SettingsItem>
+                <div class="flex gap-2">
+                    <Button size="sm" variant="outline" :disabled="checkingForVRCXUpdate" @click="checkForVRCXUpdate">
+                        {{
+                            checkingForVRCXUpdate
+                                ? t('dialog.vrcx_updater.checking')
+                                : t('view.settings.general.vrcx_updater.check_now')
+                        }}
+                    </Button>
+                    <Button size="sm" variant="outline" @click="showVRCXUpdateDialog()">
+                        {{ t('view.settings.general.vrcx_updater.update_info') }}
+                    </Button>
+                </div>
+                <div v-if="pendingVRCXUpdate" class="text-sm text-muted-foreground">
+                    {{
+                        t('view.settings.general.vrcx_updater.status_update', {
+                            commit: latestCommit ? latestCommit.sha.slice(0, 7) : ''
+                        })
+                    }}
+                </div>
             </template>
             <div v-else class="text-sm text-muted-foreground">
                 {{ t('view.settings.general.vrcx_updater.updater_disabled') }}
@@ -181,7 +173,6 @@
     import { storeToRefs } from 'pinia';
     import { useI18n } from 'vue-i18n';
 
-    import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
     import { useGeneralSettingsStore, useVRCXUpdaterStore } from '@/stores';
     import { links } from '@/shared/constants';
     import { openExternalLink } from '@/shared/utils';
@@ -211,8 +202,17 @@
         promptProxySettings
     } = generalSettingsStore;
 
-    const { appVersion, autoUpdateVRCX, latestAppVersion, noUpdater } = storeToRefs(vrcxUpdaterStore);
-    const { setAutoUpdateVRCX, checkForVRCXUpdate, showVRCXUpdateDialog, showChangeLogDialog } = vrcxUpdaterStore;
+    const { appVersion, noUpdater, latestCommit, pendingVRCXUpdate, checkingForVRCXUpdate } =
+        storeToRefs(vrcxUpdaterStore);
+    const { checkForVRCXUpdate, showVRCXUpdateDialog } = vrcxUpdaterStore;
+
+    const latestCommitLabel = computed(() => {
+        if (!latestCommit.value) {
+            return '';
+        }
+        const sha = latestCommit.value.sha.slice(0, 7);
+        return latestCommit.value.message ? `${sha} · ${latestCommit.value.message}` : sha;
+    });
 
     const ossDialog = ref(false);
     const isLinux = computed(() => LINUX);

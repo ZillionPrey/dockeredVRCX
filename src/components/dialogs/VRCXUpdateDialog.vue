@@ -1,119 +1,73 @@
 <template>
-    <Dialog v-model:open="VRCXUpdateDialog.visible">
-        <DialogContent>
+    <Dialog :open="updateDialogVisible" @update:open="(open) => !open && closeUpdateDialog()">
+        <DialogContent class="sm:max-w-lg">
             <DialogHeader>
                 <DialogTitle>{{ t('dialog.vrcx_updater.header') }}</DialogTitle>
             </DialogHeader>
-            <div class="mt-4">
-                <template v-if="updateInProgress">
-                    <Progress :model-value="updateProgress" class="w-full" />
-                    <div class="mt-2 text-xs" v-text="updateProgressText()"></div>
-                    <br />
-                </template>
-                <template v-else>
-                    <div v-if="VRCXUpdateDialog.updatePending" style="margin-bottom: 16px">
-                        <span>{{ pendingVRCXInstall }}</span>
-                        <br />
-                        <span>{{ t('dialog.vrcx_updater.ready_for_update') }}</span>
+            <div class="mt-2 flex flex-col gap-3 text-sm">
+                <div class="flex flex-col gap-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-muted-foreground">{{ t('dialog.vrcx_updater.deployed') }}</span>
+                        <span class="font-mono text-xs">
+                            {{ appVersion || '-' }}{{ deployedCommit ? ` · ${deployedCommit}` : '' }}
+                        </span>
                     </div>
-                    <Tabs :model-value="branch" class="w-full" @update:modelValue="handleBranchChange">
-                        <TabsList class="grid w-full grid-cols-2">
-                            <TabsTrigger value="Stable">{{ t('dialog.vrcx_updater.branch_stable') }}</TabsTrigger>
-                            <TabsTrigger value="Nightly">{{ t('dialog.vrcx_updater.branch_nightly') }}</TabsTrigger>
-                        </TabsList>
-                        <TabsContent value="Nightly">
-                            <Alert variant="destructive">
-                                <AlertCircle class="text-muted-foreground" />
-                                <AlertTitle>{{ t('dialog.vrcx_updater.nightly_title') }}</AlertTitle>
-                                <AlertDescription>
-                                    {{ t('dialog.vrcx_updater.nightly_notice') }}
-                                </AlertDescription>
-                            </Alert>
-                        </TabsContent>
-                    </Tabs>
-                    <FieldGroup class="mt-3">
-                        <Field>
-                            <FieldLabel>{{ t('dialog.vrcx_updater.release') }}</FieldLabel>
-                            <FieldContent>
-                                <Select
-                                    :model-value="VRCXUpdateDialog.release"
-                                    @update:modelValue="(v) => (VRCXUpdateDialog.release = v)">
-                                    <SelectTrigger class="w-full">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem
-                                            v-for="item in VRCXUpdateDialog.releases"
-                                            :key="item.name"
-                                            :value="item.name">
-                                            {{ item.tag_name }}
-                                        </SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </FieldContent>
-                        </Field>
-                    </FieldGroup>
-                    <div
-                        v-if="!VRCXUpdateDialog.updatePending && VRCXUpdateDialog.release === appVersion"
-                        class="mt-3 text-xs text-muted-foreground">
-                        <span>{{ t('dialog.vrcx_updater.latest_version') }}</span>
+                    <div v-if="latestCommit" class="flex items-center justify-between gap-2">
+                        <span class="text-muted-foreground">{{ t('dialog.vrcx_updater.latest_commit') }}</span>
+                        <a
+                            :href="latestCommit.url"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="font-mono text-xs underline underline-offset-2">
+                            {{ latestCommit.sha.slice(0, 7) }}
+                        </a>
                     </div>
-                </template>
+                </div>
+
+                <Alert v-if="pendingVRCXUpdate">
+                    <AlertDescription>
+                        <p class="font-medium">{{ t('dialog.vrcx_updater.update_available_title') }}</p>
+                        <p v-if="latestCommit && latestCommit.message" class="mt-1 text-xs">
+                            {{ latestCommit.message }}
+                        </p>
+                        <p class="mt-2 text-xs text-muted-foreground">
+                            {{ t('dialog.vrcx_updater.update_instructions_note') }}
+                        </p>
+                        <pre class="mt-1 overflow-x-auto rounded-md bg-muted p-2 text-xs"><code>git pull
+VITE_GIT_COMMIT=$(git rev-parse HEAD) docker compose up -d --build</code></pre>
+                    </AlertDescription>
+                </Alert>
+                <p v-else class="text-xs text-muted-foreground">
+                    {{ t('dialog.vrcx_updater.latest_version') }}
+                </p>
             </div>
 
             <DialogFooter>
-                <Button variant="secondary" class="mr-2" v-if="updateInProgress" @click="cancelUpdate">
-                    {{ t('dialog.vrcx_updater.cancel') }}
+                <Button variant="secondary" :disabled="checkingForVRCXUpdate" @click="checkForVRCXUpdate">
+                    {{
+                        checkingForVRCXUpdate ? t('dialog.vrcx_updater.checking') : t('dialog.vrcx_updater.check_again')
+                    }}
                 </Button>
-                <Button
-                    variant="default"
-                    v-if="VRCXUpdateDialog.release !== pendingVRCXInstall"
-                    :disabled="updateInProgress"
-                    @click="installVRCXUpdate">
-                    {{ t('dialog.vrcx_updater.download') }}
-                </Button>
-                <Button variant="default" v-if="!updateInProgress && pendingVRCXInstall" @click="restartVRCX(true)">
-                    {{ t('dialog.vrcx_updater.install') }}
-                </Button>
+                <Button @click="closeUpdateDialog">{{ t('dialog.vrcx_updater.close') }}</Button>
             </DialogFooter>
         </DialogContent>
     </Dialog>
 </template>
 
 <script setup>
-    import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-    import { Field, FieldContent, FieldGroup, FieldLabel } from '@/components/ui/field';
-    import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-    import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-    import { AlertCircle } from 'lucide-vue-next';
-    import { Button } from '@/components/ui/button';
-    import { Progress } from '@/components/ui/progress';
     import { storeToRefs } from 'pinia';
     import { useI18n } from 'vue-i18n';
 
-    import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+    import { Alert, AlertDescription } from '@/components/ui/alert';
+    import { Button } from '@/components/ui/button';
+    import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+
     import { useVRCXUpdaterStore } from '../../stores';
-
-    const VRCXUpdaterStore = useVRCXUpdaterStore();
-
-    const {
-        appVersion,
-        branch,
-        checkingForVRCXUpdate,
-        VRCXUpdateDialog,
-        pendingVRCXInstall,
-        updateInProgress,
-        updateProgress
-    } = storeToRefs(VRCXUpdaterStore);
-    const { installVRCXUpdate, loadBranchVersions, restartVRCX, updateProgressText, cancelUpdate } = VRCXUpdaterStore;
 
     const { t } = useI18n();
 
-    const handleBranchChange = (value) => {
-        if (!value || value === branch.value) {
-            return;
-        }
-        branch.value = value;
-        loadBranchVersions();
-    };
+    const vrcxUpdaterStore = useVRCXUpdaterStore();
+    const { appVersion, deployedCommit, latestCommit, pendingVRCXUpdate, checkingForVRCXUpdate, updateDialogVisible } =
+        storeToRefs(vrcxUpdaterStore);
+    const { checkForVRCXUpdate, closeUpdateDialog } = vrcxUpdaterStore;
 </script>

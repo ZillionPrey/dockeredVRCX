@@ -85,7 +85,6 @@
         <FreeStoreItemDialog />
         <ModerationReportDialog />
         <GlobalToolsDialogs />
-        <ChangelogDialog />
         <WhatsNewDialog />
         <SpotlightDialog />
     </template>
@@ -107,7 +106,6 @@
     import { watchState } from '../../services/watchState';
 
     import AvatarImportDialog from '../Favorites/dialogs/AvatarImportDialog.vue';
-    import ChangelogDialog from '../Settings/dialogs/ChangelogDialog.vue';
     import ChooseFavoriteGroupDialog from '../../components/dialogs/ChooseFavoriteGroupDialog.vue';
     import FreeStoreItemDialog from '../../components/dialogs/FreeStoreItemDialog.vue';
     import FriendImportDialog from '../Favorites/dialogs/FriendImportDialog.vue';

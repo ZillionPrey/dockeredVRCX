@@ -73,12 +73,12 @@
                 </div>
             </div>
 
-            <!-- View Changelog -->
+            <!-- View update info -->
             <div class="mt-2 flex justify-center">
                 <button
                     class="cursor-pointer border-0 bg-transparent text-xs text-muted-foreground/70 transition-colors duration-200 hover:text-foreground cursor-pointer"
-                    @click="handleViewChangelog">
-                    {{ t('onboarding.whatsnew.common.view_changelog') }} →
+                    @click="handleViewUpdateInfo">
+                    {{ t('onboarding.whatsnew.common.view_update_info') }} →
                 </button>
             </div>
 
@@ -105,7 +105,7 @@
     const { t } = useI18n();
     const vrcxUpdaterStore = useVRCXUpdaterStore();
     const { whatsNewDialog } = storeToRefs(vrcxUpdaterStore);
-    const { closeWhatsNewDialog, openChangeLogDialogOnly } = vrcxUpdaterStore;
+    const { closeWhatsNewDialog, showVRCXUpdateDialog } = vrcxUpdaterStore;
 
     const supporters = [
         {
@@ -143,9 +143,9 @@
         return hueMap[iconName] ?? '210';
     }
 
-    async function handleViewChangelog() {
+    function handleViewUpdateInfo() {
         closeWhatsNewDialog();
-        await openChangeLogDialogOnly();
+        showVRCXUpdateDialog();
     }
 
     function handleDismiss() {

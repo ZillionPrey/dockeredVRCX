@@ -122,7 +122,6 @@
             :is-collapsed="isCollapsed"
             :is-dark-mode="isDarkMode"
             :has-pending-update="pendingVRCXUpdate"
-            :has-pending-install="!!pendingVRCXInstall"
             :version="version"
             :vrcx-logo="vrcxLogo"
             :themes="themes"
@@ -133,7 +132,6 @@
             :is-applying-theme-color="isApplyingThemeColor"
             :theme-display-name="themeDisplayName"
             :theme-color-display-name="themeColorDisplayName"
-            @show-changelog="showChangeLogDialog"
             @support-link="handleSupportLink"
             @toggle-theme="handleThemeToggle"
             @show-vrcx-update-dialog="showVRCXUpdateDialog"
@@ -213,8 +211,8 @@
     const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
 
     const VRCXUpdaterStore = useVRCXUpdaterStore();
-    const { pendingVRCXUpdate, pendingVRCXInstall, appVersion } = storeToRefs(VRCXUpdaterStore);
-    const { showVRCXUpdateDialog, showChangeLogDialog } = VRCXUpdaterStore;
+    const { pendingVRCXUpdate, appVersion } = storeToRefs(VRCXUpdaterStore);
+    const { showVRCXUpdateDialog } = VRCXUpdaterStore;
 
     const dashboardStore = useDashboardStore();
     const { dashboards } = storeToRefs(dashboardStore);

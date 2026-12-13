@@ -872,6 +872,7 @@
                     "version": "Version",
                     "latest_app_version": "Latest Version",
                     "latest_app_version_refresh": "Click to refresh",
+                    "latest_commit": "Latest Commit",
                     "repository_url": "Repository URL",
                     "support": "Support"
                 },
@@ -883,7 +884,10 @@
                     "auto_update_notify": "Notify",
                     "auto_update_download": "Auto Download",
                     "change_log": "Change Log",
-                    "updater_disabled": "Updater disabled, updates are handled by your package manager."
+                    "updater_disabled": "Updater disabled, updates are handled by your package manager.",
+                    "check_now": "Check for updates",
+                    "update_info": "Update info",
+                    "status_update": "New commit {commit} available on GitHub"
                 },
                 "application": {
                     "header": "Application",
@@ -2958,6 +2962,14 @@
         "vrcx_updater": {
             "header": "VRCX Updater",
             "latest_version": "VRCX is up to date.",
+            "deployed": "Running",
+            "latest_commit": "Latest commit",
+            "update_available_title": "New commit available",
+            "update_instructions_note": "To update, pull and rebuild on your server:",
+            "check_again": "Check again",
+            "checking": "Checking…",
+            "close": "Close",
+            "view": "View",
             "ready_for_update": "Ready for install, restart VRCX to apply.",
             "branch_stable": "Stable",
             "branch_nightly": "Nightly",
@@ -3729,6 +3741,7 @@
             "common": {
                 "got_it": "Got It",
                 "view_changelog": "View All Changes",
+                "view_update_info": "Update Info",
                 "support": "Support VRCX"
             },
             "releases": {
