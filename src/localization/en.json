@@ -85,7 +85,8 @@
         "expand_menu": "Expand Menu",
         "collapse_menu": "Collapse Menu",
         "expand_sidebar": "Expand Sidebar",
-        "toggle_theme": "Toggle Theme"
+        "toggle_theme": "Toggle Theme",
+        "collapse_sidebar": "Collapse Sidebar"
     },
     "nav_menu": {
         "resources": "RESOURCES",

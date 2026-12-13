@@ -61,16 +61,24 @@
                         class="absolute inset-x-0 bottom-0 top-10 z-20 bg-black/50 md:hidden"
                         @click="mobileAsideOpen = false" />
                     <TooltipWrapper
-                        v-if="showAsideExpandButton || isMobileAsideClosed"
+                        v-if="showAsideExpandButton || isMobileAsideClosed || isAsideOverlayMobile"
                         side="left"
-                        :content="t('nav_tooltip.expand_sidebar')">
+                        :content="
+                            t(isAsideOverlayMobile ? 'nav_tooltip.collapse_sidebar' : 'nav_tooltip.expand_sidebar')
+                        ">
                         <Button
                             variant="outline"
                             size="icon-sm"
-                            class="absolute right-0 top-1/2 z-30 -translate-y-1/2 rounded-r-none"
-                            :aria-label="t('nav_tooltip.expand_sidebar')"
+                            class="absolute right-0 top-1/2 z-30 -translate-y-1/2"
+                            :class="
+                                isAsideOverlayMobile ? 'aside-toggle-overlay-open rounded-l-none' : 'rounded-r-none'
+                            "
+                            :aria-label="
+                                t(isAsideOverlayMobile ? 'nav_tooltip.collapse_sidebar' : 'nav_tooltip.expand_sidebar')
+                            "
                             @click="handleAsideToggle">
-                            <ChevronLeft />
+                            <ChevronRight v-if="isAsideOverlayMobile" />
+                            <ChevronLeft v-else />
                         </Button>
                     </TooltipWrapper>
                 </SidebarInset>
@@ -107,7 +115,7 @@
     import { useRouter } from 'vue-router';
     import { useI18n } from 'vue-i18n';
     import { useMediaQuery } from '@vueuse/core';
-    import { ChevronLeft } from 'lucide-vue-next';
+    import { ChevronLeft, ChevronRight } from 'lucide-vue-next';
 
     import { Button } from '../../components/ui/button';
     import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '../../components/ui/resizable';
@@ -232,7 +240,7 @@
 
     function handleAsideToggle() {
         if (isMobileViewport.value) {
-            mobileAsideOpen.value = true;
+            mobileAsideOpen.value = !mobileAsideOpen.value;
         } else {
             asidePanelRef.value?.expand();
         }
@@ -279,6 +287,9 @@
             background-color: var(--sidebar);
             border-left: 1px solid var(--border);
             box-shadow: -12px 0 32px rgb(0 0 0 / 0.35);
+        }
+        .aside-toggle-overlay-open {
+            right: min(85vw, 340px);
         }
         :deep(.aside-overlay-closed) {
             position: absolute;
