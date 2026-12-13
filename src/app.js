@@ -6,6 +6,7 @@ import { initPiniaPlugins, pinia } from './stores';
 import { queryClient } from './queries';
 
 import App from './App.vue';
+import './checkForNewVersion';
 
 await initPlugins();
 await initPiniaPlugins();
