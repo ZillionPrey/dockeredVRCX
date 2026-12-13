@@ -33,7 +33,7 @@
                         <p class="mt-2 text-xs text-muted-foreground">
                             {{ t('dialog.vrcx_updater.update_instructions_note') }}
                         </p>
-                        <pre class="mt-1 overflow-x-auto rounded-md bg-muted p-2 text-xs"><code>git pull
+                        <pre class="mt-1 whitespace-pre-wrap break-words rounded-md bg-muted p-2 text-xs"><code>git pull
 VITE_GIT_COMMIT=$(git rev-parse HEAD) docker compose up -d --build</code></pre>
                     </AlertDescription>
                 </Alert>
