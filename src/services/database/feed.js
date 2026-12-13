@@ -21,10 +21,23 @@ function buildUserIdQuery(vipList, excludeList) {
     return { userQuery, userArgs };
 }
 
+// Every open VRCX page runs its own feed writer against the shared database and
+// reacts to the same VRChat pipeline event; the first page to report an event
+// writes it, pages reporting the same event within this window skip it.
+// Lagging pages (throttled or reconnecting) re-report events up to ~30s late,
+// hence the generous window: a genuine repeat of the same key inside it would
+// require a full state cycle at the same location, which does not happen.
+const DEDUPE_WINDOW_MS = 60000;
+
 const feed = {
     async addGPSToDatabase(entry) {
         const rowId = await sqliteService.executeInsert(
-            `INSERT OR IGNORE INTO ${dbVars.userPrefix}_feed_gps (created_at, user_id, display_name, location, world_name, previous_location, time, group_name) VALUES (@created_at, @user_id, @display_name, @location, @world_name, @previous_location, @time, @group_name)`,
+            `INSERT INTO ${dbVars.userPrefix}_feed_gps (created_at, user_id, display_name, location, world_name, previous_location, time, group_name)
+             SELECT @created_at, @user_id, @display_name, @location, @world_name, @previous_location, @time, @group_name
+             WHERE NOT EXISTS (
+                 SELECT 1 FROM ${dbVars.userPrefix}_feed_gps
+                 WHERE user_id = @user_id AND location IS @location AND created_at > @cutoff
+             )`,
             {
                 '@created_at': entry.created_at,
                 '@user_id': entry.userId,
@@ -33,7 +46,8 @@ const feed = {
                 '@world_name': entry.worldName,
                 '@previous_location': entry.previousLocation,
                 '@time': entry.time,
-                '@group_name': entry.groupName
+                '@group_name': entry.groupName,
+                '@cutoff': new Date(Date.now() - DEDUPE_WINDOW_MS).toJSON()
             }
         );
         return rowId ? { ...entry, rowId } : undefined;
@@ -41,7 +55,12 @@ const feed = {
 
     async addStatusToDatabase(entry) {
         const rowId = await sqliteService.executeInsert(
-            `INSERT OR IGNORE INTO ${dbVars.userPrefix}_feed_status (created_at, user_id, display_name, status, status_description, previous_status, previous_status_description) VALUES (@created_at, @user_id, @display_name, @status, @status_description, @previous_status, @previous_status_description)`,
+            `INSERT INTO ${dbVars.userPrefix}_feed_status (created_at, user_id, display_name, status, status_description, previous_status, previous_status_description)
+             SELECT @created_at, @user_id, @display_name, @status, @status_description, @previous_status, @previous_status_description
+             WHERE NOT EXISTS (
+                 SELECT 1 FROM ${dbVars.userPrefix}_feed_status
+                 WHERE user_id = @user_id AND status IS @status AND status_description IS @status_description AND created_at > @cutoff
+             )`,
             {
                 '@created_at': entry.created_at,
                 '@user_id': entry.userId,
@@ -49,7 +68,8 @@ const feed = {
                 '@status': entry.status,
                 '@status_description': entry.statusDescription,
                 '@previous_status': entry.previousStatus,
-                '@previous_status_description': entry.previousStatusDescription
+                '@previous_status_description': entry.previousStatusDescription,
+                '@cutoff': new Date(Date.now() - DEDUPE_WINDOW_MS).toJSON()
             }
         );
         return rowId ? { ...entry, rowId } : undefined;
@@ -57,7 +77,12 @@ const feed = {
 
     async addBioToDatabase(entry) {
         const rowId = await sqliteService.executeInsert(
-            `INSERT OR IGNORE INTO ${dbVars.userPrefix}_feed_bio (created_at, user_id, display_name, bio, previous_bio, bio_links, previous_bio_links) VALUES (@created_at, @user_id, @display_name, @bio, @previous_bio, @bio_links, @previous_bio_links)`,
+            `INSERT INTO ${dbVars.userPrefix}_feed_bio (created_at, user_id, display_name, bio, previous_bio, bio_links, previous_bio_links)
+             SELECT @created_at, @user_id, @display_name, @bio, @previous_bio, @bio_links, @previous_bio_links
+             WHERE NOT EXISTS (
+                 SELECT 1 FROM ${dbVars.userPrefix}_feed_bio
+                 WHERE user_id = @user_id AND bio IS @bio AND created_at > @cutoff
+             )`,
             {
                 '@created_at': entry.created_at,
                 '@user_id': entry.userId,
@@ -65,7 +90,8 @@ const feed = {
                 '@bio': entry.bio,
                 '@previous_bio': entry.previousBio,
                 '@bio_links': JSON.stringify(entry.bioLinks ?? []),
-                '@previous_bio_links': JSON.stringify(entry.previousBioLinks ?? [])
+                '@previous_bio_links': JSON.stringify(entry.previousBioLinks ?? []),
+                '@cutoff': new Date(Date.now() - DEDUPE_WINDOW_MS).toJSON()
             }
         );
         return rowId ? { ...entry, rowId } : undefined;
@@ -73,7 +99,12 @@ const feed = {
 
     async addAvatarToDatabase(entry) {
         const rowId = await sqliteService.executeInsert(
-            `INSERT OR IGNORE INTO ${dbVars.userPrefix}_feed_avatar (created_at, user_id, display_name, owner_id, avatar_name, current_avatar_image_url, current_avatar_thumbnail_image_url, previous_current_avatar_image_url, previous_current_avatar_thumbnail_image_url) VALUES (@created_at, @user_id, @display_name, @owner_id, @avatar_name, @current_avatar_image_url, @current_avatar_thumbnail_image_url, @previous_current_avatar_image_url, @previous_current_avatar_thumbnail_image_url)`,
+            `INSERT INTO ${dbVars.userPrefix}_feed_avatar (created_at, user_id, display_name, owner_id, avatar_name, current_avatar_image_url, current_avatar_thumbnail_image_url, previous_current_avatar_image_url, previous_current_avatar_thumbnail_image_url)
+             SELECT @created_at, @user_id, @display_name, @owner_id, @avatar_name, @current_avatar_image_url, @current_avatar_thumbnail_image_url, @previous_current_avatar_image_url, @previous_current_avatar_thumbnail_image_url
+             WHERE NOT EXISTS (
+                 SELECT 1 FROM ${dbVars.userPrefix}_feed_avatar
+                 WHERE user_id = @user_id AND avatar_name IS @avatar_name AND created_at > @cutoff
+             )`,
             {
                 '@created_at': entry.created_at,
                 '@user_id': entry.userId,
@@ -83,7 +114,8 @@ const feed = {
                 '@current_avatar_image_url': entry.currentAvatarImageUrl,
                 '@current_avatar_thumbnail_image_url': entry.currentAvatarThumbnailImageUrl,
                 '@previous_current_avatar_image_url': entry.previousCurrentAvatarImageUrl,
-                '@previous_current_avatar_thumbnail_image_url': entry.previousCurrentAvatarThumbnailImageUrl
+                '@previous_current_avatar_thumbnail_image_url': entry.previousCurrentAvatarThumbnailImageUrl,
+                '@cutoff': new Date(Date.now() - DEDUPE_WINDOW_MS).toJSON()
             }
         );
         return rowId ? { ...entry, rowId } : undefined;
@@ -111,7 +143,12 @@ const feed = {
 
     async addOnlineOfflineToDatabase(entry) {
         const rowId = await sqliteService.executeInsert(
-            `INSERT OR IGNORE INTO ${dbVars.userPrefix}_feed_online_offline (created_at, user_id, display_name, type, location, world_name, time, group_name) VALUES (@created_at, @user_id, @display_name, @type, @location, @world_name, @time, @group_name)`,
+            `INSERT INTO ${dbVars.userPrefix}_feed_online_offline (created_at, user_id, display_name, type, location, world_name, time, group_name)
+             SELECT @created_at, @user_id, @display_name, @type, @location, @world_name, @time, @group_name
+             WHERE NOT EXISTS (
+                 SELECT 1 FROM ${dbVars.userPrefix}_feed_online_offline
+                 WHERE user_id = @user_id AND type = @type AND location IS @location AND created_at > @cutoff
+             )`,
             {
                 '@created_at': entry.created_at,
                 '@user_id': entry.userId,
@@ -120,7 +157,8 @@ const feed = {
                 '@location': entry.location,
                 '@world_name': entry.worldName,
                 '@time': entry.time,
-                '@group_name': entry.groupName
+                '@group_name': entry.groupName,
+                '@cutoff': new Date(Date.now() - DEDUPE_WINDOW_MS).toJSON()
             }
         );
         return rowId ? { ...entry, rowId } : undefined;
