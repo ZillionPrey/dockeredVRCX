@@ -47,7 +47,10 @@
                                 :collapsed-size="0"
                                 collapsible
                                 :order="2"
-                                :class="{ 'aside-overlay-panel': isAsideOverlayMobile }"
+                                :class="{
+                                    'aside-overlay-panel': isAsideOverlayMobile,
+                                    'aside-overlay-closed': isMobileAsideClosed
+                                }"
                                 :style="{ maxWidth: `${asideMaxPx}px` }">
                                 <Sidebar></Sidebar>
                             </ResizablePanel>
@@ -56,14 +59,17 @@
                     <div
                         v-if="isAsideOverlayMobile"
                         class="absolute inset-x-0 bottom-0 top-10 z-20 bg-black/50 md:hidden"
-                        @click="asidePanelRef?.collapse()" />
-                    <TooltipWrapper v-if="showAsideExpandButton" side="left" :content="t('nav_tooltip.expand_sidebar')">
+                        @click="mobileAsideOpen = false" />
+                    <TooltipWrapper
+                        v-if="showAsideExpandButton || isMobileAsideClosed"
+                        side="left"
+                        :content="t('nav_tooltip.expand_sidebar')">
                         <Button
                             variant="outline"
                             size="icon-sm"
                             class="absolute right-0 top-1/2 z-30 -translate-y-1/2 rounded-r-none"
                             :aria-label="t('nav_tooltip.expand_sidebar')"
-                            @click="asidePanelRef?.expand()">
+                            @click="handleAsideToggle">
                             <ChevronLeft />
                         </Button>
                     </TooltipWrapper>
@@ -96,7 +102,7 @@
 </template>
 
 <script setup>
-    import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+    import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
     import { storeToRefs } from 'pinia';
     import { useRouter } from 'vue-router';
     import { useI18n } from 'vue-i18n';
@@ -201,10 +207,12 @@
 
     // Small screens start with the aside panel collapsed; the chevron button re-opens it on demand.
     const isMobileViewport = useMediaQuery('(max-width: 768px)');
+    const mobileAsideOpen = ref(false);
     watch(
         isMobileViewport,
         async (mobile) => {
             if (mobile) {
+                mobileAsideOpen.value = false;
                 await nextTick();
                 asidePanelRef.value?.collapse();
             }
@@ -212,22 +220,28 @@
         { immediate: true }
     );
 
-    onMounted(async () => {
-        if (isMobileViewport.value) {
-            await nextTick();
-            asidePanelRef.value?.collapse();
-        }
-    });
-
-    // On phones the aside opens as an overlay drawer with a tap-to-close backdrop
-    // instead of squeezing the main panel down to a sliver.
+    // On phones the aside is a local-state overlay drawer: the splitter's saved
+    // layout restore races programmatic collapse on load, so mobile open/closed
+    // is its own ref while the splitter keeps driving the desktop behaviour.
     const isAsideOverlayMobile = computed(
-        () => isMobileViewport.value && isSideBarTabShow.value && !isAsideCollapsedStatic.value
+        () => isMobileViewport.value && isSideBarTabShow.value && mobileAsideOpen.value
     );
+    const isMobileAsideClosed = computed(
+        () => isMobileViewport.value && isSideBarTabShow.value && !mobileAsideOpen.value
+    );
+
+    function handleAsideToggle() {
+        if (isMobileViewport.value) {
+            mobileAsideOpen.value = true;
+        } else {
+            asidePanelRef.value?.expand();
+        }
+    }
 
     watch(isSideBarTabShow, async (show) => {
         if (!show) {
             restoreAsideAfterHiddenRoute = asidePanelRef.value?.isCollapsed === false;
+            mobileAsideOpen.value = false;
         }
 
         await nextTick();
@@ -264,6 +278,15 @@
             max-width: 340px !important;
             border-left: 1px solid var(--border);
             box-shadow: -12px 0 32px rgb(0 0 0 / 0.35);
+        }
+        :deep(.aside-overlay-closed) {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            right: 0;
+            width: 0 !important;
+            max-width: 0 !important;
+            overflow: hidden;
         }
     }
 </style>
