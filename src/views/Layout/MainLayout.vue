@@ -26,7 +26,7 @@
                         auto-save-id="vrcx-main-layout-right-sidebar"
                         :save-layout="isSideBarTabShow"
                         :class="[
-                            'group/main-layout flex-1 h-full min-w-0',
+                            'group/main-layout relative flex-1 h-full min-w-0',
                             { 'aside-collapsed': isAsideCollapsedStatic }
                         ]"
                         @layout="handleLayout">
@@ -47,11 +47,16 @@
                                 :collapsed-size="0"
                                 collapsible
                                 :order="2"
+                                :class="{ 'aside-overlay-panel': isAsideOverlayMobile }"
                                 :style="{ maxWidth: `${asideMaxPx}px` }">
                                 <Sidebar></Sidebar>
                             </ResizablePanel>
                         </template>
                     </ResizablePanelGroup>
+                    <div
+                        v-if="isAsideOverlayMobile"
+                        class="absolute inset-x-0 bottom-0 top-10 z-20 bg-black/50 md:hidden"
+                        @click="asidePanelRef?.collapse()" />
                     <TooltipWrapper v-if="showAsideExpandButton" side="left" :content="t('nav_tooltip.expand_sidebar')">
                         <Button
                             variant="outline"
@@ -207,6 +212,12 @@
         { immediate: true }
     );
 
+    // On phones the aside opens as an overlay drawer with a tap-to-close backdrop
+    // instead of squeezing the main panel down to a sliver.
+    const isAsideOverlayMobile = computed(
+        () => isMobileViewport.value && isSideBarTabShow.value && !isAsideCollapsedStatic.value
+    );
+
     watch(isSideBarTabShow, async (show) => {
         if (!show) {
             restoreAsideAfterHiddenRoute = asidePanelRef.value?.isCollapsed === false;
@@ -232,3 +243,20 @@
         { immediate: true }
     );
 </script>
+
+<style scoped>
+    /* On phones the aside panel becomes an overlay drawer instead of a squeezed flex panel. */
+    @media (max-width: 768px) {
+        :deep(.aside-overlay-panel) {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            right: 0;
+            z-index: 30;
+            width: min(85vw, 340px) !important;
+            max-width: 340px !important;
+            border-left: 1px solid var(--border);
+            box-shadow: -12px 0 32px rgb(0 0 0 / 0.35);
+        }
+    }
+</style>

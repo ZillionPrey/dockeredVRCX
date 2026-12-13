@@ -8,7 +8,9 @@
             :total-items="totalItems"
             :on-page-size-change="handlePageSizeChange">
             <template #toolbar>
-                <div class="mt-0 mx-0 mb-2" style="display: flex; align-items: center">
+                <div
+                    class="mt-0 mx-0 mb-2 flex flex-wrap items-center gap-y-2"
+                    style="display: flex; align-items: center">
                     <div style="flex: none; display: flex; align-items: center" class="mr-2">
                         <TooltipWrapper side="bottom" :content="t('view.feed.date_filter_tooltip')">
                             <div>
@@ -125,21 +127,22 @@
                             </div>
                         </TooltipWrapper>
                     </div>
-                    <ToggleGroup
-                        type="multiple"
-                        variant="outline"
-                        size="sm"
-                        :model-value="activeFilterSelection"
-                        @update:model-value="handleFeedFilterChange"
-                        class="w-full justify-start"
-                        style="flex: 1">
-                        <ToggleGroupItem value="All">
-                            {{ t('view.search.avatar.all') }}
-                        </ToggleGroupItem>
-                        <ToggleGroupItem v-for="type in feedFilterTypes" :key="type" :value="type">
-                            {{ t('view.feed.filters.' + type) }}
-                        </ToggleGroupItem>
-                    </ToggleGroup>
+                    <div class="min-w-0 flex-1 overflow-x-auto max-sm:order-3 max-sm:basis-full">
+                        <ToggleGroup
+                            type="multiple"
+                            variant="outline"
+                            size="sm"
+                            :model-value="activeFilterSelection"
+                            @update:model-value="handleFeedFilterChange"
+                            class="w-max justify-start">
+                            <ToggleGroupItem value="All">
+                                {{ t('view.search.avatar.all') }}
+                            </ToggleGroupItem>
+                            <ToggleGroupItem v-for="type in feedFilterTypes" :key="type" :value="type">
+                                {{ t('view.feed.filters.' + type) }}
+                            </ToggleGroupItem>
+                        </ToggleGroup>
+                    </div>
                     <InputGroupSearch
                         size="sm"
                         class="ml-2"
