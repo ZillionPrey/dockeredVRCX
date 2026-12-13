@@ -96,7 +96,7 @@
 </template>
 
 <script setup>
-    import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
+    import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
     import { storeToRefs } from 'pinia';
     import { useRouter } from 'vue-router';
     import { useI18n } from 'vue-i18n';
@@ -211,6 +211,13 @@
         },
         { immediate: true }
     );
+
+    onMounted(async () => {
+        if (isMobileViewport.value) {
+            await nextTick();
+            asidePanelRef.value?.collapse();
+        }
+    });
 
     // On phones the aside opens as an overlay drawer with a tap-to-close backdrop
     // instead of squeezing the main panel down to a sliver.

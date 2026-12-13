@@ -145,11 +145,10 @@
                     </div>
                     <InputGroupSearch
                         size="sm"
-                        class="ml-2"
+                        class="ml-2 flex-[0.4_1_0%] max-sm:flex-1"
                         v-model="feedTable.search"
                         :placeholder="t('view.feed.search_placeholder')"
                         clearable
-                        style="flex: 0.4"
                         @keyup.enter="feedTableLookup"
                         @change="feedTableLookup" />
                 </div>
