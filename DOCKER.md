@@ -39,6 +39,10 @@ git pull
 VITE_GIT_COMMIT=$(git rev-parse HEAD) docker compose up -d --build
 ```
 
+Open tabs notice the new build on their own (the shell is served
+no-store and asset filenames are content-hashed) and reload within a few
+minutes — no manual refresh needed.
+
 Building without `VITE_GIT_COMMIT` simply disables update detection (badge
 and buttons stay hidden).
 
@@ -50,6 +54,7 @@ and buttons stay hidden).
 | `VRCX_WEB_ROOT`      | `/app/html` | Directory with the built frontend                   |
 | `VRCX_CONFIG_DIR`    | `/app/data` | VRCX data dir (SQLite database, config, cookies)    |
 | `VRCX_PROXY`         | unset       | Optional upstream HTTP proxy for VRChat API traffic |
+| `VRCX_WEB_PASSWORD`  | unset       | Password for the web UI login (unset = open access) |
 
 ### Persistence
 
@@ -61,11 +66,43 @@ replace the volume with a bind mount, e.g. `- ./vrcx-data:/app/data`.
 The container runs as the unprivileged `vrcx` user; make sure any bind mount
 is writable by UID 1000-range system users or adjust ownership.
 
+### Access control
+
+By default the instance is open: anyone who can reach the port wields your
+VRChat session. Set a password to require a login:
+
+```sh
+echo 'VRCX_WEB_PASSWORD=your-password' >> .env   # keep .env out of git
+docker compose up -d
+```
+
+With `VRCX_WEB_PASSWORD` set, the host fronts every route except `/health`
+with a session-cookie login: the UI, the `/interop` WebSocket bridge and all
+assets are gated, so nothing that can touch the account is reachable without
+the password. Behaviour:
+
+- Sessions last 30 days and slide on activity; the cookie is HttpOnly and
+  SameSite=Lax. Sessions are in-memory, so a container restart logs
+  everyone out.
+- Failed logins are throttled per IP (10 attempts per 10 minutes).
+- Visit `/logout` to end the session.
+- The login form only accepts same-origin `?next=` targets (no open
+  redirects).
+- The gate is plain HTTP with no `Secure` cookie flag — fine on a trusted
+  LAN, but terminate TLS at a reverse proxy for anything broader.
+
+Leaving `VRCX_WEB_PASSWORD` unset (the default) keeps the old open
+behaviour.
+
 ### Health check
 
-`GET /health` returns `{"status":"ok"}` and can be used for probes.
+`GET /health` returns `{"status":"ok"}` and can be used for probes. It
+stays open even when the password gate is enabled.
 
 ## Reverse proxy / HTTPS
+
+The password gate works behind a proxy as-is (same-origin cookies); `/login`
+and `/logout` are proxied like any other route.
 
 The app uses hash-based routing, so no SPA fallback rules are needed — proxying
 `/` and `/assets/` (plus the WebSocket upgrade for `/interop`) is enough. The

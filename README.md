@@ -37,14 +37,14 @@ The web UI is the unchanged upstream app; a container just has no VRChat process
 and no desktop shell. Desktop-only features stay in the UI and degrade gracefully — they simply
 have nothing to show or do:
 
-| Works in the web service | Desktop-only (inert in Docker) |
-| --- | --- |
-| Login, 2FA, QR login | Game log / activity detection (reads VRChat's log file) |
-| Friends, feed, messages, notifications, invites | Discord Rich Presence (needs a local Discord client) |
-| Avatar / world / group management, uploads | VR overlay window |
-| Search, heatmaps, friend history, notes | Auto-launch apps on VRChat start |
-| Screenshots + metadata, themes, web notifications | Crash restart / process monitoring, tray icon |
-| SQLite-backed data, export/import | Native file/folder pickers (browser equivalents where possible) |
+| Works in the web service                          | Desktop-only (inert in Docker)                                  |
+| ------------------------------------------------- | --------------------------------------------------------------- |
+| Login, 2FA, QR login                              | Game log / activity detection (reads VRChat's log file)         |
+| Friends, feed, messages, notifications, invites   | Discord Rich Presence (needs a local Discord client)            |
+| Avatar / world / group management, uploads        | VR overlay window                                               |
+| Search, heatmaps, friend history, notes           | Auto-launch apps on VRChat start                                |
+| Screenshots + metadata, themes, web notifications | Crash restart / process monitoring, tray icon                   |
+| SQLite-backed data, export/import                 | Native file/folder pickers (browser equivalents where possible) |
 
 ## Configuration
 
@@ -54,15 +54,17 @@ have nothing to show or do:
 | `VRCX_WEB_ROOT`      | `/app/html` | Directory with the built frontend                   |
 | `VRCX_CONFIG_DIR`    | `/app/data` | Data directory: SQLite database, config, cookies    |
 | `VRCX_PROXY`         | unset       | Optional upstream HTTP proxy for VRChat API traffic |
+| `VRCX_WEB_PASSWORD`  | unset       | Password for the web UI login (unset = open access) |
 
 All state lives in `VRCX_CONFIG_DIR`. The compose file mounts a named volume there, so sessions
 and the database survive container recreation; swap in a bind mount if you prefer a host path.
 The container runs as an unprivileged user and exposes `/health` for probes.
 
-> **Security:** the app has **no built-in user accounts** — anyone who can reach the port holds
-> the VRChat session of the running instance. Keep it on localhost or a LAN you trust, or put it
-> behind a reverse proxy with HTTPS. See [DOCKER.md](DOCKER.md) for compose examples, nginx
-> snippets and data-persistence notes.
+> **Security:** set `VRCX_WEB_PASSWORD` to put the instance behind a login screen — the gate
+> covers the UI _and_ the API bridge, so nothing that can touch your VRChat account is reachable
+> without it. The gate speaks plain HTTP, though: for exposure beyond your LAN, still terminate
+> TLS at a reverse proxy. See [DOCKER.md](DOCKER.md) for the access-control details, compose
+> examples, nginx snippets and data-persistence notes.
 
 ## How it works
 
