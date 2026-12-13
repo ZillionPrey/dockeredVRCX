@@ -165,6 +165,7 @@
     import { Plus } from 'lucide-vue-next';
     import { useI18n } from 'vue-i18n';
     import { useRouter } from 'vue-router';
+    import { useMediaQuery } from '@vueuse/core';
 
     import { useNavLayout } from './composables/useNavLayout';
     import { useNavTheme } from './composables/useNavTheme';
@@ -233,9 +234,13 @@
         themeMode,
         tableDensity,
         isDarkMode,
-        isNavCollapsed: isCollapsed,
+        isNavCollapsed: isNavCollapsedStore,
         showNewDashboardButton
     } = storeToRefs(appearanceSettingsStore);
+
+    // The mobile nav drawer always shows full labels; collapsing is desktop-only.
+    const isMobile = useMediaQuery('(max-width: 768px)');
+    const isCollapsed = computed(() => !isMobile.value && isNavCollapsedStore.value);
 
     const {
         themes,
@@ -436,7 +441,7 @@
     };
 
     watch(
-        () => isCollapsed.value,
+        () => isNavCollapsedStore.value,
         (value) => {
             if (!value) {
                 collapsedDropdownOpenId.value = null;

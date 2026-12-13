@@ -153,7 +153,8 @@
                 </DropdownMenu>
             </SidebarMenuItem>
 
-            <SidebarMenuItem>
+            <!-- Nav collapsing is a desktop-only affordance -->
+            <SidebarMenuItem class="hidden md:block">
                 <SidebarMenuButton
                     :tooltip="isCollapsed ? t('nav_tooltip.expand_menu') : t('nav_tooltip.collapse_menu')"
                     @click="emit('toggle-nav-collapse')">

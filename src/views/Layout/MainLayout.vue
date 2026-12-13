@@ -11,11 +11,16 @@
 
                 <div
                     v-show="sidebarOpen"
-                    class="absolute top-0 bottom-0 z-30 w-1 cursor-ew-resize select-none"
+                    class="absolute top-0 bottom-0 z-30 w-1 cursor-ew-resize select-none hidden md:block"
                     :style="{ left: 'var(--sidebar-width)' }"
                     @pointerdown.prevent="startNavResize" />
 
                 <SidebarInset class="min-w-0 bg-sidebar">
+                    <!-- Mobile top bar: opens the nav drawer (off-canvas Sheet) on small screens -->
+                    <div class="flex h-10 shrink-0 items-center gap-1 border-b border-border px-1.5 md:hidden">
+                        <SidebarTrigger class="size-8" />
+                        <span class="select-none text-sm font-medium text-sidebar-foreground">VRCX</span>
+                    </div>
                     <ResizablePanelGroup
                         direction="horizontal"
                         auto-save-id="vrcx-main-layout-right-sidebar"
@@ -92,11 +97,12 @@
     import { storeToRefs } from 'pinia';
     import { useRouter } from 'vue-router';
     import { useI18n } from 'vue-i18n';
+    import { useMediaQuery } from '@vueuse/core';
     import { ChevronLeft } from 'lucide-vue-next';
 
     import { Button } from '../../components/ui/button';
     import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '../../components/ui/resizable';
-    import { SidebarInset, SidebarProvider } from '../../components/ui/sidebar';
+    import { SidebarInset, SidebarProvider, SidebarTrigger } from '../../components/ui/sidebar';
     import { useAppearanceSettingsStore } from '../../stores';
     import { useMainLayoutResizable } from '../../composables/useMainLayoutResizable';
     import { watchState } from '../../services/watchState';
@@ -191,6 +197,19 @@
     const asidePanelRef = ref(null);
     const showAsideExpandButton = computed(() => isSideBarTabShow.value && isAsideCollapsedStatic.value);
     let restoreAsideAfterHiddenRoute = false;
+
+    // Small screens start with the aside panel collapsed; the chevron button re-opens it on demand.
+    const isMobileViewport = useMediaQuery('(max-width: 768px)');
+    watch(
+        isMobileViewport,
+        async (mobile) => {
+            if (mobile) {
+                await nextTick();
+                asidePanelRef.value?.collapse();
+            }
+        },
+        { immediate: true }
+    );
 
     watch(isSideBarTabShow, async (show) => {
         if (!show) {
