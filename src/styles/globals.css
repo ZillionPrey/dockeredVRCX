@@ -173,6 +173,13 @@ html {
     overflow: hidden;
 }
 
+/* Fallback for browsers without dvh support (pre-2022). */
+@supports not (height: 100dvh) {
+    #x-app {
+        height: 100vh;
+    }
+}
+
 .lucide.is-loading {
     animation: rotating 2s linear infinite;
 }
