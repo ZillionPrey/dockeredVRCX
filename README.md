@@ -1,21 +1,20 @@
 <div align="center">
 
-# <img src="./images/VRCX.ico" width="64" height="64"> VRCX — self-hosted web service
+# <img src="./images/VRCX.ico" width="64" height="64"> dockeredVRCX
 
-Run [VRCX](https://github.com/vrcx-team/VRCX), the VRChat companion app, in Docker and use it from any browser.
+**[VRCX](https://github.com/vrcx-team/VRCX), the VRChat companion app — as a self-hosted web service you open in any browser.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Platform: linux/amd64](https://img.shields.io/badge/platform-linux%2Famd64-2496ed?logo=docker&logoColor=white)
 
 </div>
 
-This repository packages VRCX as a **server-side web service** instead of a desktop program: the
-Vue frontend is served over HTTP and the existing .NET backend runs in a container, with a
-WebSocket bridge replacing the Electron IPC layer. There is no VRChat client, Wine or display
-server involved — the container talks to the VRChat API directly, so everything that doesn't
-require the game running on the same machine works exactly like in the desktop app: login,
-friends, feed, messages, notifications, groups, avatars/worlds, inventory, screenshots,
-search, themes, and your local SQLite database.
+This fork packages VRCX as a **server-side web service** instead of a desktop program: the Vue
+frontend is served over HTTP, the .NET backend runs in a container, and a WebSocket bridge
+replaces the Electron IPC layer. There is no VRChat client, Wine or display server involved —
+the container talks to the VRChat API directly. Everything that doesn't require the game running
+on the same machine works exactly like the desktop app: login, friends, feed, messages, groups,
+avatars/worlds, inventory, screenshots, search, themes, and your local SQLite database.
 
 ## Quick start
 
@@ -23,9 +22,9 @@ search, themes, and your local SQLite database.
 docker compose up -d --build
 ```
 
-Open <http://localhost:8063>, log in with your VRChat credentials, done.
+Open <http://localhost:8063> and log in with your VRChat credentials. Done.
 
-Or without compose:
+Without compose:
 
 ```sh
 docker build -t dockered-vrcx .
@@ -34,9 +33,9 @@ docker run -d --name vrcx -p 8063:8063 -v vrcx-data:/app/data dockered-vrcx
 
 ## What works, what doesn't
 
-The web UI is the same app, but a server container has no VRChat process, no game logs and no
-desktop shell. These features therefore degrade gracefully (they stay in the UI, they just have
-nothing to show or do):
+The web UI is the unchanged upstream app; a container just has no VRChat process, no game logs
+and no desktop shell. Desktop-only features stay in the UI and degrade gracefully — they simply
+have nothing to show or do:
 
 | Works in the web service | Desktop-only (inert in Docker) |
 | --- | --- |
@@ -49,32 +48,32 @@ nothing to show or do):
 
 ## Configuration
 
-| Environment variable | Default     | Purpose                                              |
-| -------------------- | ----------- | ---------------------------------------------------- |
-| `VRCX_WEB_PORT`      | `8063`      | HTTP port the host listens on                        |
-| `VRCX_WEB_ROOT`      | `/app/html` | Directory with the built frontend                    |
-| `VRCX_CONFIG_DIR`    | `/app/data` | Data directory: SQLite database, config, cookies     |
-| `VRCX_PROXY`         | unset       | Optional upstream HTTP proxy for VRChat API traffic  |
+| Environment variable | Default     | Purpose                                             |
+| -------------------- | ----------- | --------------------------------------------------- |
+| `VRCX_WEB_PORT`      | `8063`      | HTTP port the host listens on                       |
+| `VRCX_WEB_ROOT`      | `/app/html` | Directory with the built frontend                   |
+| `VRCX_CONFIG_DIR`    | `/app/data` | Data directory: SQLite database, config, cookies    |
+| `VRCX_PROXY`         | unset       | Optional upstream HTTP proxy for VRChat API traffic |
 
-All state lives in `VRCX_CONFIG_DIR`; the compose file mounts a named volume there so sessions
-and the database survive container recreation. Swap in a bind mount if you prefer a host path.
+All state lives in `VRCX_CONFIG_DIR`. The compose file mounts a named volume there, so sessions
+and the database survive container recreation; swap in a bind mount if you prefer a host path.
+The container runs as an unprivileged user and exposes `/health` for probes.
 
-The container runs as an unprivileged user and exposes `/health` for probes. Put it behind a
-reverse proxy with HTTPS for anything other than `localhost` — the app has **no built-in user
-accounts**: anyone who can reach the port holds the VRChat session of the running instance.
-See [DOCKER.md](DOCKER.md) for compose examples, nginx snippets and data-persistence notes.
+> **Security:** the app has **no built-in user accounts** — anyone who can reach the port holds
+> the VRChat session of the running instance. Keep it on localhost or a LAN you trust, or put it
+> behind a reverse proxy with HTTPS. See [DOCKER.md](DOCKER.md) for compose examples, nginx
+> snippets and data-persistence notes.
 
 ## How it works
 
 - **Frontend** — the upstream Vue 3 / Pinia app, built unchanged with vite; a small injected
-  shim (`Dotnet/VRCX-Web/bridge.js`) provides `window.interopApi` / `window.electron` for the
+  shim (`Dotnet/VRCX-Web/bridge.js`) provides `window.interopApi` / `window.electron` in the
   browser.
-- **Backend** — the upstream `VRCX-Electron` .NET assembly, reused as-is: all VRChat API
-  traffic is proxied through the server-side `WebApi` (cookie jar included), so there are no
-  CORS or key-exposure concerns in the browser.
-- **Bridge** — `VRCX-Web` (ASP.NET Core) serves the UI and exposes a `/interop` WebSocket that
-  mirrors the Electron `callDotNetMethod(className, methodName, args)` surface used by the
-  desktop IPC layer.
+- **Backend** — the upstream `VRCX-Electron` .NET assembly, reused as-is. All VRChat API traffic
+  is proxied through the server-side `WebApi` (cookie jar included), so there are no CORS or
+  key-exposure concerns in the browser.
+- **Bridge** — `VRCX-Web` (ASP.NET Core) serves the UI and mirrors the Electron
+  `callDotNetMethod(className, methodName, args)` IPC surface over a `/interop` WebSocket.
 - **Init** — the host mirrors the Electron main-process startup sequence (storage, program,
   SQLite, WebApi, log watcher, system monitor); desktop-only components stay callable and idle.
 
@@ -88,8 +87,8 @@ npx vite build src
 VRCX_WEB_ROOT=build/html VRCX_CONFIG_DIR=/tmp/vrcx-data dotnet run --project Dotnet/VRCX-Web
 ```
 
-The Docker build itself is a three-stage image (`node:24` → `dotnet/sdk:10.0` →
-`dotnet/aspnet:10.0`); see [Dockerfile](Dockerfile) and [DOCKER.md](DOCKER.md).
+The Docker image is a three-stage build (`node:24` → `dotnet/sdk:10.0` → `dotnet/aspnet:10.0`);
+see [Dockerfile](Dockerfile) and [DOCKER.md](DOCKER.md).
 
 ## Screenshots
 
