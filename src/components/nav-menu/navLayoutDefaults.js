@@ -4,7 +4,6 @@ export function createBaseDefaultNavLayout(t) {
     return [
         { type: 'item', key: 'feed' },
         { type: 'item', key: 'friends-locations' },
-        { type: 'item', key: 'game-log' },
         { type: 'item', key: 'player-list' },
         { type: 'item', key: 'explore-instances' },
         { type: 'item', key: 'search' },

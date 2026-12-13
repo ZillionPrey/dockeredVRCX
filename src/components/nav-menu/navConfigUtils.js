@@ -49,6 +49,23 @@ export function buildNavDefinitionsForLayout(
  * @param {(key: string) => boolean} config.filterHiddenKey
  * @returns {Promise<{ layout: any; hiddenKeys: any[] }>}
  */
+// Nav keys whose features no longer exist in the web build; layouts stored by
+// older versions may still reference them.
+const REMOVED_NAV_KEYS = new Set(['game-log', 'vrchat-config', 'tool-vrchat-config']);
+
+function sanitizeNavLayout(layout) {
+    if (!Array.isArray(layout)) {
+        return layout;
+    }
+    return layout
+        .filter((entry) => !(entry?.type === 'item' && REMOVED_NAV_KEYS.has(entry.key)))
+        .map((entry) =>
+            entry?.type === 'folder' && Array.isArray(entry.items)
+                ? { ...entry, items: entry.items.filter((key) => !REMOVED_NAV_KEYS.has(key)) }
+                : entry
+        );
+}
+
 export async function loadStoredNavConfig(
     repository,
     fallbackLayout,
@@ -65,9 +82,9 @@ export async function loadStoredNavConfig(
     try {
         const parsed = JSON.parse(storedValue);
         if (Array.isArray(parsed)) {
-            layout = parsed;
+            layout = sanitizeNavLayout(parsed);
         } else if (Array.isArray(parsed?.layout)) {
-            layout = parsed.layout;
+            layout = sanitizeNavLayout(parsed.layout);
             hiddenKeys = Array.isArray(parsed.hiddenKeys) ? parsed.hiddenKeys.filter(filterHiddenKey) : [];
         }
     } catch {

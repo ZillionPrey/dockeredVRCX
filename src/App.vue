@@ -24,12 +24,6 @@
 <script setup>
     import { computed, onBeforeMount, onMounted } from 'vue';
 
-    import { addGameLogEvent, getGameLogTable } from './coordinators/gameLogCoordinator';
-    import {
-        runCheckVRChatDebugLoggingFlow,
-        runUpdateIsGameRunningFlow,
-        runUpdateIsHmdAfkFlow
-    } from './coordinators/gameCoordinator';
     import { Toaster } from './components/ui/sonner';
     import { TooltipProvider } from './components/ui/tooltip';
     import { createGlobalStores } from './stores';
@@ -44,8 +38,6 @@
     import VRCXUpdateDialog from './components/dialogs/VRCXUpdateDialog.vue';
 
     import '@/styles/globals.css';
-
-    console.log(`isLinux: ${LINUX}`);
 
     const isMacOS = computed(() => navigator.platform.includes('Mac'));
 
@@ -68,11 +60,6 @@
     if (typeof window !== 'undefined') {
         window.$pinia = store;
         window.$coordinators = coordinators;
-        window.$bridge = {
-            updateIsGameRunning: runUpdateIsGameRunningFlow,
-            updateIsHmdAfk: runUpdateIsHmdAfkFlow,
-            addGameLogEvent
-        };
     }
 
     onBeforeMount(() => {
@@ -81,12 +68,9 @@
 
     onMounted(async () => {
         if (await store.vrcx.waitForDatabaseInit()) {
-            getGameLogTable();
             await store.auth.migrateStoredUsers();
             store.auth.autoLoginAfterMounted();
             store.vrcx.checkAutoBackupRestoreVrcRegistry();
         }
-
-        runCheckVRChatDebugLoggingFlow();
     });
 </script>

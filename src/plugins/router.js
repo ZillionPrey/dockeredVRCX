@@ -12,7 +12,6 @@ import FriendLog from './../views/FriendLog/FriendLog.vue';
 import FriendsLocations from './../views/FriendsLocations/FriendsLocations.vue';
 import Dashboard from './../views/Dashboard/Dashboard.vue';
 import Gallery from './../views/Tools/Gallery.vue';
-import GameLog from './../views/GameLog/GameLog.vue';
 import Login from './../views/Login/Login.vue';
 import MainLayout from '../views/Layout/MainLayout.vue';
 import Moderation from './../views/Moderation/Moderation.vue';
@@ -44,7 +43,6 @@ const routes = [
                 name: 'friends-locations',
                 component: FriendsLocations
             },
-            { path: 'game-log', name: 'game-log', component: GameLog },
             { path: 'player-list', name: 'player-list', component: PlayerList },
             {
                 path: 'explore-instances',

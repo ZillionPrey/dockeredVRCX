@@ -105,20 +105,6 @@ const toolDefinitions = [
         }
     },
     {
-        key: 'vrchat-config',
-        category: 'system',
-        iconKey: 'sliders-horizontal',
-        navIcon: 'ri-settings-3-line',
-        titleKey: 'view.tools.system_tools.vrchat_config',
-        descriptionKey: 'view.tools.system_tools.vrchat_config_description',
-        navEligible: true,
-        action: {
-            type: 'store-action',
-            target: 'advancedSettings',
-            method: 'showVRChatConfig'
-        }
-    },
-    {
         key: 'launch-options',
         category: 'system',
         iconKey: 'terminal',

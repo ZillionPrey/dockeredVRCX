@@ -62,7 +62,6 @@ export async function runGameRunningChangedFlow(isGameRunning) {
     gameLogStore.resetNowPlayingProducers();
     vrStore.updateVRLastLocation();
     setTimeout(() => runCheckVRChatDebugLoggingFlow(), 60000);
-    updateLoopStore.setNextDiscordUpdate(0);
 }
 
 /**

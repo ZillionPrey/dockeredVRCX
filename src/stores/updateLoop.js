@@ -4,19 +4,15 @@ import { watch } from 'vue';
 import { database } from '../services/database';
 import { groupRequest } from '../api';
 import { runRefreshFriendsListFlow } from '../coordinators/friendSyncCoordinator';
-import { runUpdateIsGameRunningFlow } from '../coordinators/gameCoordinator';
-import { addGameLogEvent } from '../coordinators/gameLogCoordinator';
 import { runRefreshPlayerModerationsFlow } from '../coordinators/moderationCoordinator';
 import { clearVRCXCache } from '../coordinators/vrcxCoordinator';
 import { useAuthStore } from './auth';
-import { useDiscordPresenceSettingsStore } from './settings/discordPresence';
 import { useFriendStore } from './friend';
 import { handleGroupUserInstances } from '../coordinators/groupCoordinator';
 import { getCurrentUser, updateAutoStateChange } from '../coordinators/userCoordinator';
 import { useNotificationStore } from './notification';
 import { useUserStore } from './user';
 import { useVRCXUpdaterStore } from './vrcxUpdater';
-import { useVrStore } from './vr';
 import { useVrcxStore } from './vrcx';
 import { watchState } from '../services/watchState';
 
@@ -25,9 +21,7 @@ export const useUpdateLoopStore = defineStore('UpdateLoop', () => {
     const userStore = useUserStore();
     const friendStore = useFriendStore();
     const vrcxStore = useVrcxStore();
-    const discordPresenceSettingsStore = useDiscordPresenceSettingsStore();
     const vrcxUpdaterStore = useVRCXUpdaterStore();
-    const vrStore = useVrStore();
     const notificationStore = useNotificationStore();
     const state = {
         nextCurrentUserRefresh: 300,
@@ -36,10 +30,7 @@ export const useUpdateLoopStore = defineStore('UpdateLoop', () => {
         nextAppUpdateCheck: 3600,
         ipcTimeout: 0,
         nextClearVRCXCacheCheck: 86400,
-        nextDiscordUpdate: 0,
         nextAutoStateChange: 0,
-        nextGetLogCheck: 0,
-        nextGameRunningCheck: 0,
         nextDatabaseOptimize: 3600,
         nextBundleCheck: 60
     };
@@ -58,8 +49,6 @@ export const useUpdateLoopStore = defineStore('UpdateLoop', () => {
     const nextGroupInstanceRefresh = state.nextGroupInstanceRefresh;
 
     const nextCurrentUserRefresh = state.nextCurrentUserRefresh;
-
-    const nextDiscordUpdate = state.nextDiscordUpdate;
 
     const ipcTimeout = state.ipcTimeout;
 
@@ -88,13 +77,10 @@ export const useUpdateLoopStore = defineStore('UpdateLoop', () => {
                         const args = await groupRequest.getUsersGroupInstances();
                         handleGroupUserInstances(args);
                     }
-                    AppApi.CheckGameRunning();
                 }
                 if (--state.nextAppUpdateCheck <= 0) {
                     state.nextAppUpdateCheck = 3600; // 1hour
-                    if (vrcxUpdaterStore.autoUpdateVRCX !== 'Off') {
-                        vrcxUpdaterStore.checkForVRCXUpdate();
-                    }
+                    vrcxUpdaterStore.checkForVRCXUpdate();
                     vrcxStore.tryAutoBackupVrcRegistry();
                 }
                 if (--state.ipcTimeout <= 0) {
@@ -104,27 +90,9 @@ export const useUpdateLoopStore = defineStore('UpdateLoop', () => {
                     state.nextClearVRCXCacheCheck = vrcxStore.clearVRCXCacheFrequency / 2;
                     clearVRCXCache();
                 }
-                if (--state.nextDiscordUpdate <= 0) {
-                    state.nextDiscordUpdate = 3;
-                    if (discordPresenceSettingsStore.discordActive) {
-                        discordPresenceSettingsStore.updateDiscord();
-                    }
-                }
                 if (--state.nextAutoStateChange <= 0) {
                     state.nextAutoStateChange = 3;
                     updateAutoStateChange();
-                }
-                if (LINUX && --state.nextGetLogCheck <= 0) {
-                    state.nextGetLogCheck = 0.5;
-                    const logLines = await LogWatcher.GetLogLines();
-                    if (logLines) {
-                        await Promise.all(logLines.map((logLine) => addGameLogEvent(logLine)));
-                    }
-                }
-                if (LINUX && --state.nextGameRunningCheck <= 0) {
-                    state.nextGameRunningCheck = 1;
-                    await runUpdateIsGameRunningFlow(await AppApi.IsGameRunning(), await AppApi.IsSteamVRRunning());
-                    vrStore.vrInit(); // TODO: make this event based
                 }
                 if (--state.nextDatabaseOptimize <= 0) {
                     state.nextDatabaseOptimize = 86400; // 1 day
@@ -160,13 +128,6 @@ export const useUpdateLoopStore = defineStore('UpdateLoop', () => {
     /**
      * @param value
      */
-    function setNextDiscordUpdate(value) {
-        state.nextDiscordUpdate = value;
-    }
-
-    /**
-     * @param value
-     */
     function setIpcTimeout(value) {
         state.ipcTimeout = value;
     }
@@ -183,12 +144,10 @@ export const useUpdateLoopStore = defineStore('UpdateLoop', () => {
 
         nextGroupInstanceRefresh,
         nextCurrentUserRefresh,
-        nextDiscordUpdate,
         ipcTimeout,
         updateLoop,
         setIpcTimeout,
         setNextCurrentUserRefresh,
-        setNextDiscordUpdate,
         setNextGroupInstanceRefresh,
         setNextClearVRCXCacheCheck
     };

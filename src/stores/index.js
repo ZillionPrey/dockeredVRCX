@@ -10,7 +10,6 @@ import { useAvatarStore } from './avatar';
 import { useChartsStore } from './charts';
 import { useDashboardStore } from './dashboard';
 import { useExternalLinkStore } from './externalLink';
-import { useDiscordPresenceSettingsStore } from './settings/discordPresence';
 import { useFavoriteStore } from './favorite';
 import { useFeedStore } from './feed';
 import { useFriendStore } from './friend';
@@ -123,7 +122,6 @@ export function createGlobalStores() {
         advancedSettings: useAdvancedSettingsStore(),
         activity: useActivityStore(),
         appearanceSettings: useAppearanceSettingsStore(),
-        discordPresenceSettings: useDiscordPresenceSettingsStore(),
         generalSettings: useGeneralSettingsStore(),
         notificationsSettings: useNotificationsSettingsStore(),
         wristOverlaySettings: useWristOverlaySettingsStore(),
@@ -188,7 +186,6 @@ export {
     useAdvancedSettingsStore,
     useActivityStore,
     useAppearanceSettingsStore,
-    useDiscordPresenceSettingsStore,
     useGeneralSettingsStore,
     useNotificationsSettingsStore,
     useWristOverlaySettingsStore,

@@ -2,7 +2,7 @@ import { computed, reactive, ref, shallowRef, watch } from 'vue';
 import { defineStore } from 'pinia';
 import { useRouter } from 'vue-router';
 
-import { buildGameLogSessions } from '../../views/GameLog/sessions/buildGameLogSessions';
+import { buildGameLogSessions } from './buildGameLogSessions';
 
 import {
     compareGameLogRows,

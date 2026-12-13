@@ -8,7 +8,6 @@ import FriendList from '../../FriendList/FriendList.vue';
 import FriendLog from '../../FriendLog/FriendLog.vue';
 import ExploreInstances from '../../ExploreInstances/ExploreInstances.vue';
 import FriendsLocations from '../../FriendsLocations/FriendsLocations.vue';
-import GameLog from '../../GameLog/GameLog.vue';
 import Moderation from '../../Moderation/Moderation.vue';
 import MyAvatars from '../../MyAvatars/MyAvatars.vue';
 import Notification from '../../Notifications/Notification.vue';
@@ -20,7 +19,6 @@ export const panelComponentMap = {
     feed: Feed,
     'friends-locations': FriendsLocations,
     'explore-instances': ExploreInstances,
-    'game-log': GameLog,
     'player-list': PlayerList,
     search: Search,
     'favorite-friends': FavoritesFriend,
@@ -36,6 +34,5 @@ export const panelComponentMap = {
     'charts-hot-worlds': defineAsyncComponent(() => import('../../Charts/components/HotWorlds.vue')),
     tools: Tools,
     'widget:feed': defineAsyncComponent(() => import('../widgets/FeedWidget.vue')),
-    'widget:game-log': defineAsyncComponent(() => import('../widgets/GameLogWidget.vue')),
     'widget:instance': defineAsyncComponent(() => import('../widgets/InstanceWidget.vue'))
 };

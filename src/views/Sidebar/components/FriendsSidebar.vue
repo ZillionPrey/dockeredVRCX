@@ -53,13 +53,7 @@
                                                     >{{ currentUser.displayName }}</span
                                                 >
                                                 <Location
-                                                    v-if="isGameRunning && !gameLogDisabled"
-                                                    class="extra block truncate text-xs"
-                                                    :location="lastLocation.location"
-                                                    :traveling="lastLocationDestination"
-                                                    :link="false" />
-                                                <Location
-                                                    v-else-if="
+                                                    v-if="
                                                         isRealInstance(currentUser.$locationTag) ||
                                                         isRealInstance(currentUser.$travelingToLocation)
                                                     "
@@ -164,15 +158,6 @@
                                             </ContextMenuShortcut>
                                         </ContextMenuItem>
                                         <ContextMenuItem
-                                            v-if="isGameRunning"
-                                            :disabled="!canInviteToMyLocation"
-                                            @click="friendInvite(item.row.friend)">
-                                            {{ t('dialog.user.actions.invite') }}
-                                            <ContextMenuShortcut v-if="isActionRecent(item.row.friend.id, 'Invite')">
-                                                <Clock class="size-3.5 text-muted-foreground" />
-                                            </ContextMenuShortcut>
-                                        </ContextMenuItem>
-                                        <ContextMenuItem
                                             :disabled="!currentUser.isBoopingEnabled"
                                             @click="friendSendBoop(item.row.friend)">
                                             {{ t('dialog.user.actions.send_boop') }}
@@ -233,18 +218,15 @@
     import { Avatar, AvatarFallback, AvatarImage } from '../../../components/ui/avatar';
     import IconFrame from '../../../components/IconFrame.vue';
     import {
-        useAdvancedSettingsStore,
         useAppearanceSettingsStore,
         useFavoriteStore,
         useFriendStore,
-        useGameStore,
         useLaunchStore,
-        useLocationStore,
         useUserStore
     } from '../../../stores';
     import { buildFriendRow, buildInstanceHeaderRow, buildToggleRow, estimateRowSize } from '../friendsSidebarUtils';
     import { getFriendsSortFunction, isRealInstance } from '../../../shared/utils';
-    import { instanceRequest, notificationRequest, queryRequest, userRequest } from '../../../api';
+    import { instanceRequest, notificationRequest, userRequest } from '../../../api';
     import { useInviteChecks } from '../../../composables/useInviteChecks';
     import { isActionRecent, recordRecentAction } from '../../../composables/useRecentActions';
     import { useUserDisplay } from '../../../composables/useUserDisplay';
@@ -277,16 +259,13 @@
         sidebarSortMethods,
         sidebarCosmetics
     } = storeToRefs(appearanceSettingsStore);
-    const { gameLogDisabled } = storeToRefs(useAdvancedSettingsStore());
     const userStore = useUserStore();
     const { showSendBoopDialog, showEditProfileDialog } = userStore;
     const launchStore = useLaunchStore();
     const { favoriteFriendGroups, groupedByGroupKeyFavoriteFriends, localFriendFavorites } =
         storeToRefs(useFavoriteStore());
-    const { lastLocation, lastLocationDestination } = storeToRefs(useLocationStore());
-    const { isGameRunning } = storeToRefs(useGameStore());
     const { currentUser, editProfileDialog } = storeToRefs(userStore);
-    const { checkCanInvite, checkCanInviteSelf } = useInviteChecks();
+    const { checkCanInviteSelf } = useInviteChecks();
     const { userImage, userStatusClass } = useUserDisplay();
     const { presets: statusPresets, getStatusClass: presetStatusClass } = useStatusPresets();
 
@@ -732,8 +711,6 @@
         showEditProfileDialog();
     }
 
-    const canInviteToMyLocation = computed(() => checkCanInvite(lastLocation.value.location));
-
     /**
      * @param {object} friend - Friend item from friend list
      * @returns {boolean} Whether the friend has a valid joinable location
@@ -760,32 +737,6 @@
         notificationRequest.sendRequestInvite({ platform: 'standalonewindows' }, friend.id).then(() => {
             recordRecentAction(friend.id, 'Request Invite');
             toast.success('Request invite sent');
-        });
-    }
-
-    /**
-     * @param {object} friend - Friend item from friend list
-     */
-    function friendInvite(friend) {
-        let currentLocation = lastLocation.value.location;
-        if (currentLocation === 'traveling') {
-            currentLocation = lastLocationDestination.value;
-        }
-        const L = parseLocation(currentLocation);
-        queryRequest.fetch('world.location', { worldId: L.worldId }).then((args) => {
-            notificationRequest
-                .sendInvite(
-                    {
-                        instanceId: L.tag,
-                        worldId: L.tag,
-                        worldName: args.ref.name
-                    },
-                    friend.id
-                )
-                .then(() => {
-                    recordRecentAction(friend.id, 'Invite');
-                    toast.success(t('message.invite.sent'));
-                });
         });
     }
 

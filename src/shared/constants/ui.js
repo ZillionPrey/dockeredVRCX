@@ -16,13 +16,6 @@ const navDefinitions = [
         routeName: 'friends-locations'
     },
     {
-        key: 'game-log',
-        icon: 'ri-history-line',
-        tooltip: 'nav_tooltip.game_log',
-        labelKey: 'nav_tooltip.game_log',
-        routeName: 'game-log'
-    },
-    {
         key: 'player-list',
         icon: 'ri-group-3-line',
         tooltip: 'nav_tooltip.player_list',
