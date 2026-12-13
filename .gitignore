@@ -17,3 +17,6 @@ AI_GUIDE.md
 CLAUDE.md
 coverage/
 bin/
+
+# local secrets (web UI password etc.)
+.env

@@ -25,6 +25,8 @@ namespace VRCXWeb
     ///   VRCX_WEB_ROOT   directory with the built frontend (default &lt;app&gt;/html)
     ///   VRCX_CONFIG_DIR VRCX data directory (database, config, cookies); passed to VRCX as --config
     ///   VRCX_PROXY      optional HTTP proxy for VRChat API requests
+    ///   VRCX_WEB_PASSWORD  when set, the whole UI (including the interop
+    ///                     bridge) sits behind a password login; unset = open
     /// </summary>
     public static class Program
     {
@@ -55,6 +57,12 @@ namespace VRCXWeb
 
             var app = builder.Build();
             var logger = app.Logger;
+
+            var webPassword = Environment.GetEnvironmentVariable("VRCX_WEB_PASSWORD")?.Trim();
+            if (!string.IsNullOrEmpty(webPassword))
+            {
+                PasswordGate.Use(app, webPassword, logger);
+            }
 
             app.UseWebSockets(new WebSocketOptions
             {

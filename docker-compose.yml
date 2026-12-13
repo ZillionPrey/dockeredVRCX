@@ -14,6 +14,9 @@ services:
     environment:
       VRCX_WEB_PORT: '8063'
       VRCX_CONFIG_DIR: /app/data
+      # Optional: password for the web UI login (unset = open access).
+      # Set VRCX_WEB_PASSWORD in a .env file next to this compose file.
+      VRCX_WEB_PASSWORD: ${VRCX_WEB_PASSWORD:-}
       # Optional: route VRChat API traffic through an upstream HTTP proxy.
       # VRCX_PROXY: http://proxy.example.com:8080
     volumes:
