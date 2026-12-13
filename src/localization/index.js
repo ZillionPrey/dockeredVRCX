@@ -4,6 +4,15 @@ const localizedStringsUrls = import.meta.glob('./*.json', {
     import: 'default'
 });
 
+// Locale JSONs keep their original filenames (no content hash), so append the
+// build stamp to the URL: every deployment then fetches fresh messages even
+// for browsers that cached an older copy under a long-lived cache header.
+const stringsUrlStamp = import.meta.env.VITE_GIT_COMMIT || '';
+
+function withStamp(url) {
+    return stringsUrlStamp ? `${url}?v=${stringsUrlStamp}` : url;
+}
+
 /**
  * Retrieves localized strings for the specified language code
  *
@@ -11,8 +20,8 @@ const localizedStringsUrls = import.meta.glob('./*.json', {
  * @returns {Promise<Object>} A promise that resolves to the localized strings
  */
 async function getLocalizedStrings(code) {
-    const fallbackUrl = localizedStringsUrls['./en.json'];
-    const url = localizedStringsUrls[`./${code}.json`] || fallbackUrl;
+    const fallbackUrl = withStamp(localizedStringsUrls['./en.json']);
+    const url = withStamp(localizedStringsUrls[`./${code}.json`] || localizedStringsUrls['./en.json']);
 
     try {
         const res = await fetch(url);

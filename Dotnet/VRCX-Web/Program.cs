@@ -75,8 +75,15 @@ namespace VRCXWeb
                     if (path.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
                         context.Context.Response.Headers.CacheControl = "no-cache";
                     else if (path.StartsWith("/assets", StringComparison.OrdinalIgnoreCase))
-                        // vite emits content-hashed filenames for everything under assets/
-                        context.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+                    {
+                        // vite emits content-hashed filenames for everything under assets/,
+                        // except the locale JSONs (referenced by original name through
+                        // import.meta.glob ?url), which must revalidate instead.
+                        context.Context.Response.Headers.CacheControl =
+                            path.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
+                                ? "no-cache"
+                                : "public, max-age=31536000, immutable";
+                    }
                 }
             });
 
