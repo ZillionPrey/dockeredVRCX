@@ -69,7 +69,11 @@ function getManualChunk(moduleId) {
     return `i18n/${language}`;
 }
 
-const defaultAssetName = '[name][extname]';
+// Content-hashed names: Program.cs serves everything under /assets as
+// immutable for a year, which is only sound when the filename changes with
+// the content. Unhashed names (plugins.css & friends) made browsers keep
+// stale CSS across deploys indefinitely.
+const defaultAssetName = '[name]-[hash][extname]';
 
 /**
  * @param {string} name
@@ -85,7 +89,7 @@ function getAssetFilename({ name }) {
     const language = getAssetLanguage(name);
     if (!name || !language) return `assets/${defaultAssetName}`;
 
-    if (isFont(name)) return 'assets/fonts/[name][extname]';
+    if (isFont(name)) return 'assets/fonts/[name]-[hash][extname]';
     return 'assets/i18n/[name][extname]';
 }
 
