@@ -24,6 +24,8 @@ RUN npm ci --no-audit --no-fund
 
 # vite.config.js reads ../Version relative to src/
 COPY Version ./
+# onboarding dialogs import ../../../images/VRCX.png from the repo root
+COPY images ./images
 COPY src ./src
 RUN npx vite build src
 
