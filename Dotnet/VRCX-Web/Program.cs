@@ -73,7 +73,11 @@ namespace VRCXWeb
                 {
                     var path = context.Context.Request.Path.Value ?? string.Empty;
                     if (path.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
-                        context.Context.Response.Headers.CacheControl = "no-cache";
+                    {
+                        context.Context.Response.Headers.CacheControl = "no-cache, no-store, must-revalidate";
+                        context.Context.Response.Headers.Expires = "0";
+                        context.Context.Response.Headers.Pragma = "no-cache";
+                    }
                     else if (path.StartsWith("/assets", StringComparison.OrdinalIgnoreCase))
                     {
                         // vite emits content-hashed filenames for everything under assets/,
@@ -102,7 +106,11 @@ namespace VRCXWeb
                 html = html.Replace("<head>", $"<head>\n    <script src=\"{BridgeRoute.Substring(1)}\"></script>", StringComparison.OrdinalIgnoreCase);
 
                 context.Response.ContentType = "text/html; charset=utf-8";
-                context.Response.Headers.CacheControl = "no-cache";
+                // no-cache alone is ignored by some mobile browsers' aggressive
+                // heuristics; Expires/Pragma pin the entry to "must refetch".
+                context.Response.Headers.CacheControl = "no-cache, no-store, must-revalidate";
+                context.Response.Headers.Expires = "0";
+                context.Response.Headers.Pragma = "no-cache";
                 await context.Response.WriteAsync(html, context.RequestAborted);
             });
 

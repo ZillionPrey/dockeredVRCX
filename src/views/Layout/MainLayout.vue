@@ -276,6 +276,7 @@
             z-index: 30;
             width: min(85vw, 340px) !important;
             max-width: 340px !important;
+            background-color: var(--sidebar);
             border-left: 1px solid var(--border);
             box-shadow: -12px 0 32px rgb(0 0 0 / 0.35);
         }
