@@ -45,7 +45,7 @@ namespace VRCXWeb
             if (!Directory.Exists(webRoot))
                 Log($"WARNING: frontend root '{webRoot}' does not exist");
 
-            InitVrcxBackend(bridge);
+            var friendActivityLogger = InitVrcxBackend(bridge);
 
             var builder = WebApplication.CreateBuilder(Array.Empty<string>());
             builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
@@ -122,7 +122,12 @@ namespace VRCXWeb
                 await context.Response.WriteAsync(html, context.RequestAborted);
             });
 
-            app.Lifetime.ApplicationStopping.Register(() => ShutdownVrcxBackend(logger));
+            app.Lifetime.ApplicationStopping.Register(() =>
+            {
+                // stop the background writer before the backend closes its database
+                friendActivityLogger?.Dispose();
+                ShutdownVrcxBackend(logger);
+            });
 
             logger.LogInformation("VRCX Web host listening on http://0.0.0.0:{0}", port);
             await app.RunAsync();
@@ -133,7 +138,8 @@ namespace VRCXWeb
         /// code path. Game-dependent components (Discord rich presence, VR overlay windows) are
         /// left uninitialized; the classes remain callable and degrade gracefully.
         /// </summary>
-        private static void InitVrcxBackend(InteropBridge bridge)
+        /// <returns>The started server-side friend activity logger, or null when disabled.</returns>
+        private static FriendActivityLogger? InitVrcxBackend(InteropBridge bridge)
         {
             var version = ReadVersion();
             var vrcxArgs = new List<string>();
@@ -146,27 +152,35 @@ namespace VRCXWeb
             if (!string.IsNullOrEmpty(proxy))
                 vrcxArgs.Add($"--proxy-server={proxy}");
 
+            // keep the instances the bridge initializes: on Linux the bridge
+            // creates its own WebApi/SQLite objects, so VRCX.WebApi.Instance is
+            // NOT the initialized one
+            var webApi = (VRCX.WebApi)bridge.GetInstance("WebApi");
+            var sqlite = (VRCX.SQLite)bridge.GetInstance("SQLite");
+
             RunInitStep("ProgramElectron.PreInit", () =>
                 ((VRCX.ProgramElectron)bridge.GetInstance("ProgramElectron")).PreInit(version, vrcxArgs.ToArray()));
             RunInitStep("VRCXStorage.Load", () =>
                 ((VRCX.VRCXStorage)bridge.GetInstance("VRCXStorage")).Load());
             RunInitStep("ProgramElectron.Init", () =>
                 ((VRCX.ProgramElectron)bridge.GetInstance("ProgramElectron")).Init());
-            RunInitStep("SQLite.Init", () =>
-                ((VRCX.SQLite)bridge.GetInstance("SQLite")).Init());
+            RunInitStep("SQLite.Init", () => sqlite.Init());
             RunInitStep("AppApiElectron.Init", () =>
                 ((VRCX.AppApiElectron)bridge.GetInstance("AppApiElectron")).Init());
             // Discord.Init() is intentionally skipped: rich presence needs a local Discord
             // client (IPC socket) which does not exist in a container. The class stays
             // callable; SetActive/SetAssets just update internal state.
-            RunInitStep("WebApi.Init", () =>
-                ((VRCX.WebApi)bridge.GetInstance("WebApi")).Init());
+            RunInitStep("WebApi.Init", () => webApi.Init());
             RunInitStep("LogWatcher.Init", () =>
                 ((VRCX.LogWatcher)bridge.GetInstance("LogWatcher")).Init());
             RunInitStep("SystemMonitorElectron.Init", () =>
                 ((VRCX.SystemMonitorElectron)bridge.GetInstance("SystemMonitorElectron")).Init());
             RunInitStep("AppApiVrElectron.Init", () =>
                 ((VRCX.AppApiVrElectron)bridge.GetInstance("AppApiVrElectron")).Init());
+
+            // Keep recording friends' Online/Offline activity even when no browser
+            // tab is open; see FriendActivityLogger.
+            return FriendActivityLogger.Create(webApi, sqlite);
         }
 
         private static void RunInitStep(string name, Action action)

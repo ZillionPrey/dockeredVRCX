@@ -55,6 +55,8 @@ and buttons stay hidden).
 | `VRCX_CONFIG_DIR`    | `/app/data` | VRCX data dir (SQLite database, config, cookies)    |
 | `VRCX_PROXY`         | unset       | Optional upstream HTTP proxy for VRChat API traffic |
 | `VRCX_WEB_PASSWORD`  | unset       | Password for the web UI login (unset = open access) |
+| `VRCX_SERVER_LOGGING`| enabled     | Server-side friend activity logging (see below)     |
+| `VRCX_SERVER_LOG_INTERVAL` | `60`  | Friend-presence polling period in seconds (min 15)  |
 
 ### Persistence
 
@@ -98,6 +100,41 @@ behaviour.
 
 `GET /health` returns `{"status":"ok"}` and can be used for probes. It
 stays open even when the password gate is enabled.
+
+### Server-side friend activity logging
+
+The web UI only records friends' **Online/Offline** feed entries while a
+browser tab is open — its update loop and the VRChat pipeline WebSocket live
+in the page, so with no device on the site those events are missed. The
+container therefore also runs a small background logger (`FriendActivityLogger`
+in `Dotnet/VRCX-Web`) that keeps writing the same `feed_online_offline` rows
+around the clock, independent of any open tab.
+
+It reuses the logged-in VRChat session (the cookies in the database) and the
+same endpoints the frontend uses, so no extra credentials are needed:
+
+- Every `VRCX_SERVER_LOG_INTERVAL` seconds (default 60) it fetches the
+  online/active friends list and diffs it against the last seen presence.
+- Once an hour it also walks the offline page so added/removed friends stay
+  in sync.
+- Transitions follow the frontend's rules and its 170 s pending-offline delay
+  that absorbs presence flapping; world/group names are resolved for each
+  entry.
+- Inserts use the frontend's dedupe rule (widened to 5 minutes for the
+  server), so an open tab and the background logger never double-log the same
+  event. The first scan after start-up only seeds the current presence and
+  writes nothing.
+
+It is **enabled by default**. To turn it off, add to `.env` next to the
+compose file:
+
+```sh
+echo 'VRCX_SERVER_LOGGING=false' >> .env
+docker compose up -d
+```
+
+Watch it work with `docker compose logs -f vrcx` — lines are tagged
+`[friend-activity]`.
 
 ## Reverse proxy / HTTPS
 
