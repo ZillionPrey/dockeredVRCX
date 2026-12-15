@@ -79,9 +79,9 @@ docker compose up -d
 ```
 
 With `VRCX_WEB_PASSWORD` set, the host fronts every route except `/health`
-with a session-cookie login: the UI, the `/interop` WebSocket bridge and all
-assets are gated, so nothing that can touch the account is reachable without
-the password. Behaviour:
+with a session-cookie login: the UI, the `/interop` WebSocket bridge, the
+`/pipeline` relay and all assets are gated, so nothing that can touch the
+account is reachable without the password. Behaviour:
 
 - Sessions last 30 days and slide on activity; the cookie is HttpOnly and
   SameSite=Lax. Sessions are in-memory, so a container restart logs
@@ -136,16 +136,33 @@ docker compose up -d
 Watch it work with `docker compose logs -f vrcx` — lines are tagged
 `[friend-activity]`.
 
+### Pipeline relay (`/pipeline`)
+
+VRChat binds the account's auth token to the IP address that issued it: a
+pipeline WebSocket opened from any other IP is rejected with
+`authToken doesn't correspond with an active session`. In the web deployment
+every API call — and the login that produced the cookie — comes from the
+container, while the browser opening the pipeline connection sits on a
+different IP, so pages can never connect to `pipeline.vrchat.cloud` directly.
+
+The host therefore relays the pipeline itself: pages connect to the local
+`/pipeline` endpoint (gated like everything else), the server fetches a fresh
+auth token, opens the upstream connection from its own IP and forwards events
+to the page. The pipeline is receive-only, so nothing is sent upstream; each
+open tab gets its own relayed connection. Log lines are tagged
+`pipeline-proxy`.
+
 ## Reverse proxy / HTTPS
 
 The password gate works behind a proxy as-is (same-origin cookies); `/login`
 and `/logout` are proxied like any other route.
 
 The app uses hash-based routing, so no SPA fallback rules are needed — proxying
-`/` and `/assets/` (plus the WebSocket upgrade for `/interop`) is enough. The
-bridge resolves `/interop` relative to the page path, so mounting the app under
-a sub-path (e.g. `location /vrcx/`) works as long as the proxy forwards the
-path unchanged and supports WebSocket upgrades:
+`/` and `/assets/` (plus the WebSocket upgrades for `/interop` and
+`/pipeline`) is enough. The bridge resolves `/interop` relative to the page
+path, so mounting the app under a sub-path (e.g. `location /vrcx/`) works as
+long as the proxy forwards the path unchanged and supports WebSocket
+upgrades:
 
 ```nginx
 location /vrcx/ {

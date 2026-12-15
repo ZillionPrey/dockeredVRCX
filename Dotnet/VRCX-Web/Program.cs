@@ -19,6 +19,9 @@ namespace VRCXWeb
     /// Web host for VRCX: serves the built Vue frontend and exposes the .NET backend
     /// (VRCX-Electron assembly) over a WebSocket bridge that mirrors the
     /// callDotNetMethod(className, methodName, args) surface used by Electron/Cef.
+    /// It also relays VRChat's pipeline WebSocket at /pipeline (see
+    /// PipelineProxy): VRChat binds the auth token to the IP that issued it,
+    /// which for this deployment is the server, never the browsing device.
     ///
     /// Configuration (environment variables):
     ///   VRCX_WEB_PORT   port to listen on (default 8063)
@@ -33,6 +36,7 @@ namespace VRCXWeb
         private const string BridgeResourceSuffix = "bridge.js";
         private const string BridgeRoute = "/__vrcx-web/bridge.js";
         private const string InteropRoute = "/interop";
+        private const string PipelineRoute = "/pipeline";
 
         public static async Task Main(string[] args)
         {
@@ -46,6 +50,11 @@ namespace VRCXWeb
                 Log($"WARNING: frontend root '{webRoot}' does not exist");
 
             var friendActivityLogger = InitVrcxBackend(bridge);
+
+            // the pipeline relay authenticates with the same initialized WebApi
+            // instance the bridge uses (VRCX.WebApi.Instance is not it on Linux)
+            var webApi = (VRCX.WebApi)bridge.GetInstance("WebApi");
+            var userAgent = ReadVersion();
 
             var builder = WebApplication.CreateBuilder(Array.Empty<string>());
             builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
@@ -70,6 +79,7 @@ namespace VRCXWeb
             });
 
             app.Map(InteropRoute, context => HandleInteropAsync(context, bridge, logger));
+            app.Map(PipelineRoute, context => PipelineProxy.HandleAsync(context, webApi, userAgent, logger));
             app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
             app.MapGet(BridgeRoute, context => ServeBridgeJsAsync(context));
 

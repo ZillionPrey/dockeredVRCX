@@ -43,6 +43,16 @@ export function initWebsocket() {
     if (!watchState.isFriendsLoaded || webSocket !== null) {
         return;
     }
+    if (typeof LINUX !== 'undefined' && LINUX) {
+        // Web deployment: VRChat binds the auth session to the IP that issued
+        // the token, and that is this server (login and every API call go
+        // through it), so a pipeline connection opened by the browser would
+        // always be rejected ("authToken doesn't correspond with an active
+        // session"). Connect to the server-side proxy instead; it holds the
+        // upstream connection from the server's IP and relays events here.
+        connectWebSocket('');
+        return;
+    }
     return request('auth', {
         method: 'GET'
     })
@@ -60,6 +70,22 @@ export function initWebsocket() {
 }
 
 /**
+ * The pipeline endpoint: VRChat's pipeline directly, or - in the web
+ * deployment - the server-side proxy that relays it from the server's IP
+ * (see initWebsocket).
+ *
+ * @param {string} token
+ * @returns {string}
+ */
+function pipelineUrl(token) {
+    if (typeof LINUX !== 'undefined' && LINUX) {
+        const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
+        return `${scheme}://${window.location.host}/pipeline`;
+    }
+    return `${AppDebug.websocketDomain}/?auth=${token}`;
+}
+
+/**
  * @param {string} token
  * @returns {void}
  */
@@ -70,7 +96,7 @@ function connectWebSocket(token) {
     if (webSocket !== null) {
         return;
     }
-    const socket = new WebSocket(`${AppDebug.websocketDomain}/?auth=${token}`);
+    const socket = new WebSocket(pipelineUrl(token));
     socket.onopen = () => {
         wsState.connected = true;
         if (!webSocketClosedGracefully && watchState.isLoggedIn && watchState.isFriendsLoaded) {
